@@ -1,0 +1,363 @@
+// ============================================================
+// lab.js — Laboratorio virtual 3D (escritorio y celular)
+// ------------------------------------------------------------
+// Las 3 piezas de toda escena de Three.js:
+//   1. Scene    -> el "mundo" donde se agregan los objetos
+//   2. Camera   -> desde donde se mira (camara en perspectiva)
+//   3. Renderer -> dibuja la escena vista por la camara en un <canvas>
+// Encima: luces, controles de orbita, raycaster (clic sobre objetos)
+// y un bucle de animacion que se repite en cada frame.
+// ============================================================
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { REACTIVOS, INSTRUMENTOS } from './quimica.js';
+import {
+  crearVaso,
+  crearMatraz,
+  crearFrasco,
+  crearProbeta,
+  crearGradilla,
+  crearMechero,
+  crearBalanza,
+  crearTermometro,
+  crearGafas,
+} from './objetos.js';
+import { Mezcla } from './mezcla.js';
+import * as ui from './panel.js';
+
+// ---------- 1. escena, camara y renderer ----------
+const escena = new THREE.Scene();
+escena.background = new THREE.Color(0xe9eef2);
+escena.fog = new THREE.Fog(0xe9eef2, 12, 26); // niebla: lo lejano se aclara
+
+// PerspectiveCamera(campo de vision en grados, aspecto, plano cercano, plano lejano)
+const camara = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 100);
+// x = 0.9 corre la vista a la derecha para que el panel no tape la escena
+const POS_INICIAL = new THREE.Vector3(0.9, 3.4, 6.6);
+const MIRA_INICIAL = new THREE.Vector3(0.9, 1.3, 0);
+// En un celular vertical la escena no entra a lo ancho: alejar la camara
+// y bajar el punto de mira (el panel ocupa la parte de abajo).
+if (innerWidth < 760) {
+  POS_INICIAL.set(0, 4.6, 12.5);
+  MIRA_INICIAL.set(0, 0.2, 0);
+}
+camara.position.copy(POS_INICIAL);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+document.getElementById('escena').appendChild(renderer.domElement);
+
+// Segundo renderer, de HTML: pone etiquetas de texto sobre objetos 3D.
+const etiquetas = new CSS2DRenderer();
+etiquetas.setSize(innerWidth, innerHeight);
+etiquetas.domElement.className = 'capa-etiquetas';
+document.getElementById('escena').appendChild(etiquetas.domElement);
+
+// Orbitar con el mouse (o con el dedo): rotar, acercar y desplazar.
+const controles = new OrbitControls(camara, etiquetas.domElement);
+controles.target.copy(MIRA_INICIAL);
+controles.enableDamping = true; // inercia suave
+controles.maxPolarAngle = Math.PI / 2.05; // no pasar por debajo del piso
+controles.minDistance = 2;
+controles.maxDistance = 16;
+
+// ---------- 2. luces ----------
+escena.add(new THREE.HemisphereLight(0xffffff, 0xb0b8c0, 1.6)); // luz de cielo + rebote del piso
+const sol = new THREE.DirectionalLight(0xffffff, 2.2);
+sol.position.set(4, 8, 5);
+sol.castShadow = true;
+sol.shadow.mapSize.set(2048, 2048);
+sol.shadow.camera.left = -6;
+sol.shadow.camera.right = 6;
+sol.shadow.camera.top = 6;
+sol.shadow.camera.bottom = -6;
+escena.add(sol);
+
+// ---------- 3. el cuarto ----------
+const piso = new THREE.Mesh(
+  new THREE.PlaneGeometry(40, 40),
+  new THREE.MeshStandardMaterial({ color: 0xcfd8dc, roughness: 0.9 })
+);
+piso.rotation.x = -Math.PI / 2; // el plano nace vertical: se acuesta girando -90° en X
+piso.receiveShadow = true;
+escena.add(piso);
+
+const pared = new THREE.Mesh(
+  new THREE.PlaneGeometry(40, 12),
+  new THREE.MeshStandardMaterial({ color: 0xf4f6f8 })
+);
+pared.position.set(0, 6, -3.2);
+escena.add(pared);
+
+// Mesa: tablero negro (como las mesas de laboratorio) sobre un mueble blanco.
+const MESA_Y = 1.0; // altura de la superficie de la mesa
+const mueble = new THREE.Mesh(
+  new THREE.BoxGeometry(7, MESA_Y - 0.06, 2.4),
+  new THREE.MeshStandardMaterial({ color: 0xfafafa })
+);
+mueble.position.y = (MESA_Y - 0.06) / 2;
+mueble.castShadow = mueble.receiveShadow = true;
+escena.add(mueble);
+const tablero = new THREE.Mesh(
+  new THREE.BoxGeometry(7.2, 0.08, 2.6),
+  new THREE.MeshStandardMaterial({ color: 0x263238, roughness: 0.5 })
+);
+tablero.position.y = MESA_Y - 0.04;
+tablero.receiveShadow = true;
+escena.add(tablero);
+
+// Repisa en la pared para los reactivos.
+const REPISA_Y = 2.35;
+const repisa = new THREE.Mesh(
+  new THREE.BoxGeometry(6.4, 0.08, 0.6),
+  new THREE.MeshStandardMaterial({ color: 0x8b5a2b })
+);
+repisa.position.set(0, REPISA_Y - 0.04, -2.85);
+repisa.castShadow = true;
+escena.add(repisa);
+
+// Las sombras se activan objeto por objeto (recorriendo todos sus hijos).
+function conSombra(obj) {
+  obj.traverse((h) => {
+    if (h.isMesh) h.castShadow = true;
+  });
+  return obj;
+}
+
+// Etiqueta HTML flotante sobre un objeto.
+function etiqueta(texto, clase = 'etiqueta') {
+  const div = document.createElement('div');
+  div.className = clase;
+  div.textContent = texto;
+  return new CSS2DObject(div);
+}
+
+// ---------- 4. instrumentos (el recorrido) ----------
+// "clicables" guarda todo lo que el raycaster puede tocar.
+const clicables = [];
+
+const vaso = conSombra(crearVaso());
+vaso.position.set(0, MESA_Y, 0.2);
+vaso.scale.setScalar(1.1);
+escena.add(vaso);
+clicables.push(vaso);
+
+const termometro = conSombra(crearTermometro());
+termometro.position.set(0.32, MESA_Y + 0.1, 0.2);
+termometro.rotation.z = -0.25; // apoyado dentro del vaso
+escena.add(termometro);
+clicables.push(termometro);
+
+const colocar = [
+  [crearMatraz(), -1.6, 0.3],
+  [crearProbeta(), -2.5, -0.3],
+  [crearGradilla(), 2.3, -0.4],
+  [crearMechero(), 1.4, 0.5],
+  [crearBalanza(), -2.6, 0.7],
+  [crearGafas(), 0.9, 0.95],
+];
+for (const [obj, x, z] of colocar) {
+  conSombra(obj);
+  obj.position.set(x, MESA_Y, z);
+  escena.add(obj);
+  clicables.push(obj);
+}
+const matraz = colocar[0][0];
+matraz.userData.ponerNivel(0.6);
+matraz.userData.liquido.material.color.setHex(0x3ddc84);
+const mechero = colocar[3][0];
+
+// ---------- 5. frascos de reactivos en la repisa ----------
+const claves = Object.keys(REACTIVOS);
+const frascos = {};
+claves.forEach((clave, i) => {
+  const r = REACTIVOS[clave];
+  const f = conSombra(crearFrasco(r.color));
+  f.position.set(-2.8 + i * 0.8, REPISA_Y, -2.8);
+  f.userData.reactivo = clave;
+  f.userData.casa = f.position.clone(); // a donde vuelve despues de verter
+  const e = etiqueta(r.formula, 'etiqueta etiqueta-frasco');
+  e.position.y = 1.0;
+  f.add(e);
+  escena.add(f);
+  clicables.push(f);
+  frascos[clave] = f;
+});
+
+// ---------- 6. la mezcla (datos + animacion) ----------
+const mezcla = new Mezcla(vaso, ui.mostrarEvento);
+
+// ---------- 7. raycaster: saber que objeto esta bajo el mouse ----------
+// Se lanza un rayo desde la camara que pasa por el pixel del mouse.
+// El mouse se pasa a coordenadas normalizadas (NDC): de -1 a 1 en x e y.
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+let resaltado = null;
+
+// Sube por los padres hasta encontrar el objeto "raiz" clicable
+// (el rayo choca con una malla hija: la tapa, el liquido, etc.).
+function raizClicable(obj) {
+  while (obj && !clicables.includes(obj)) obj = obj.parent;
+  return obj;
+}
+
+function objetoBajo(evento) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((evento.clientX - rect.left) / rect.width) * 2 - 1;
+  mouse.y = -((evento.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(mouse, camara);
+  const choques = raycaster.intersectObjects(clicables, true);
+  return choques.length ? raizClicable(choques[0].object) : null;
+}
+
+function resaltar(obj) {
+  if (resaltado === obj) return;
+  if (resaltado) resaltado.scale.multiplyScalar(1 / 1.08);
+  resaltado = obj;
+  if (resaltado) resaltado.scale.multiplyScalar(1.08);
+  etiquetas.domElement.style.cursor = obj ? 'pointer' : 'grab';
+}
+
+etiquetas.domElement.addEventListener('pointermove', (e) => resaltar(objetoBajo(e)));
+
+// Distinguir clic de arrastre (al orbitar tambien se suelta el mouse).
+let inicioToque = null;
+etiquetas.domElement.addEventListener('pointerdown', (e) => (inicioToque = [e.clientX, e.clientY]));
+etiquetas.domElement.addEventListener('pointerup', (e) => {
+  if (!inicioToque) return;
+  const mov = Math.hypot(e.clientX - inicioToque[0], e.clientY - inicioToque[1]);
+  inicioToque = null;
+  if (mov > 6) return; // fue arrastre, no clic
+  const obj = objetoBajo(e);
+  if (!obj) return;
+  if (obj.userData.reactivo) verter(obj);
+  else ui.mostrarInstrumento(INSTRUMENTOS[obj.userData.instrumento]);
+});
+
+// ---------- 8. animacion de verter ----------
+// El frasco viaja de la repisa al vaso, se inclina, y vuelve.
+// Se interpola la posicion por tramos con una curva suave.
+const vertidos = []; // animaciones en curso
+let ocupado = false;
+
+function verter(frasco) {
+  if (ocupado) return;
+  ocupado = true;
+  const sobreVaso = vaso.position.clone().add(new THREE.Vector3(-0.55, 1.45, 0));
+  vertidos.push({ frasco, t: 0, desde: frasco.userData.casa, hasta: sobreVaso });
+  ui.mostrarEvento({ tipo: 'vertiendo', reactivo: REACTIVOS[frasco.userData.reactivo] });
+}
+
+const suave = (t) => t * t * (3 - 2 * t);
+
+function actualizarVertidos(dt) {
+  for (let i = vertidos.length - 1; i >= 0; i--) {
+    const v = vertidos[i];
+    const tAntes = v.t;
+    v.t += dt / 2.6; // dura 2,6 s
+    const f = v.frasco;
+    if (v.t < 0.35) {
+      // ida: arco (sube y baja con un seno)
+      const k = suave(v.t / 0.35);
+      f.position.lerpVectors(v.desde, v.hasta, k);
+      f.position.y += Math.sin(k * Math.PI) * 0.5;
+    } else if (v.t < 0.65) {
+      // inclinar: rotacion en Z hasta -110°
+      const k = suave((v.t - 0.35) / 0.3);
+      f.rotation.z = -k * 1.9;
+      // a la mitad del giro cae el liquido
+      if (tAntes < 0.5 && v.t >= 0.5) mezcla.agregar(f.userData.reactivo);
+    } else if (v.t < 1) {
+      const k = suave((v.t - 0.65) / 0.35);
+      f.rotation.z = -(1 - k) * 1.9;
+      f.position.lerpVectors(v.hasta, v.desde, k);
+      f.position.y += Math.sin(k * Math.PI) * 0.5;
+    } else {
+      f.position.copy(v.desde);
+      f.rotation.z = 0;
+      vertidos.splice(i, 1);
+      ocupado = false;
+    }
+  }
+}
+
+// ---------- 9. recorrido guiado: la camara visita cada instrumento ----------
+const paradas = clicables.filter((o) => o.userData.instrumento);
+let recorrido = null;
+
+function irA(obj) {
+  const p = new THREE.Vector3();
+  obj.getWorldPosition(p);
+  recorrido.desdePos = camara.position.clone();
+  recorrido.desdeMira = controles.target.clone();
+  recorrido.hastaMira = p.clone().add(new THREE.Vector3(0, 0.4, 0));
+  recorrido.hastaPos = p.clone().add(new THREE.Vector3(0.6, 1.3, 2.2));
+  recorrido.t = 0;
+  ui.mostrarInstrumento(INSTRUMENTOS[obj.userData.instrumento], `${recorrido.i + 1} / ${paradas.length}`);
+}
+
+ui.alRecorrido((accion) => {
+  if (accion === 'iniciar') {
+    recorrido = { i: 0 };
+    irA(paradas[0]);
+  } else if (accion === 'siguiente' && recorrido) {
+    recorrido.i = (recorrido.i + 1) % paradas.length;
+    irA(paradas[recorrido.i]);
+  } else if (accion === 'salir') {
+    recorrido = { i: -1, t: 0, desdePos: camara.position.clone(), desdeMira: controles.target.clone(), hastaPos: POS_INICIAL.clone(), hastaMira: MIRA_INICIAL.clone(), fin: true };
+  }
+});
+
+function actualizarRecorrido(dt) {
+  if (!recorrido || recorrido.t === undefined || recorrido.t >= 1) return;
+  recorrido.t = Math.min(1, recorrido.t + dt / 1.4);
+  const k = suave(recorrido.t);
+  camara.position.lerpVectors(recorrido.desdePos, recorrido.hastaPos, k);
+  controles.target.lerpVectors(recorrido.desdeMira, recorrido.hastaMira, k);
+  if (recorrido.fin && recorrido.t >= 1) recorrido = null;
+}
+
+// ---------- 10. botones del panel ----------
+ui.alVaciar(() => mezcla.vaciar());
+ui.alElegirExperimento((a, b) => {
+  mezcla.vaciar();
+  verter(frascos[a]);
+  // el segundo frasco sale cuando termina el primero
+  const espera = setInterval(() => {
+    if (!ocupado) {
+      clearInterval(espera);
+      verter(frascos[b]);
+    }
+  }, 100);
+});
+
+// ---------- 11. bucle de animacion ----------
+const reloj = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(reloj.getDelta(), 0.05); // limitar dt si la pestana estuvo oculta
+  const t = reloj.elapsedTime;
+
+  actualizarVertidos(dt);
+  actualizarRecorrido(dt);
+  mezcla.actualizar(dt);
+  termometro.userData.ponerTemperatura(mezcla.temperatura);
+  ui.ponerTemperatura(mezcla.temperatura);
+
+  // la llama del mechero parpadea (escala con dos senos)
+  mechero.userData.llama.scale.set(1, 1 + Math.sin(t * 20) * 0.08 + Math.sin(t * 7) * 0.05, 1);
+
+  controles.update();
+  renderer.render(escena, camara);
+  etiquetas.render(escena, camara);
+});
+
+// Si cambia el tamano de la ventana: actualizar aspecto y proyeccion.
+addEventListener('resize', () => {
+  camara.aspect = innerWidth / innerHeight;
+  camara.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+  etiquetas.setSize(innerWidth, innerHeight);
+});

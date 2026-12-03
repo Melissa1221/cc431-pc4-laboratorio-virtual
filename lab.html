@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Laboratorio 3D · Laboratorio Virtual de Química</title>
+    <link rel="stylesheet" href="css/estilos.css" />
+    <!-- Import map: le dice al navegador de donde sale "three" -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body class="pagina-lab">
+    <div id="escena"></div>
+
+    <header class="barra">
+      <a href="./" class="volver">← Inicio</a>
+      <h1>Laboratorio 3D</h1>
+      <a href="ar.html" class="boton-ar">Modo AR</a>
+    </header>
+
+    <aside class="panel">
+      <section id="info" class="info">
+        <p id="info-etiqueta" class="info-etiqueta">Bienvenida</p>
+        <h2 id="info-titulo">Haz clic en un frasco</h2>
+        <p id="info-ecuacion" class="ecuacion" hidden></p>
+        <p id="info-texto">
+          Los frascos de la repisa se vierten al vaso. Los instrumentos de la mesa te dicen para qué sirven.
+        </p>
+      </section>
+
+      <div class="fila">
+        <div class="dato"><span>Temperatura</span><strong id="temperatura">22.0 °C</strong></div>
+        <div class="dato"><span>Reacciones</span><strong id="contador">0 / 5</strong></div>
+      </div>
+
+      <div class="fila">
+        <button id="btn-vaciar" class="boton">Vaciar vaso</button>
+        <button id="btn-recorrido" class="boton primario">Recorrido guiado</button>
+        <div id="controles-recorrido" class="fila" hidden>
+          <button id="btn-siguiente" class="boton primario">Siguiente →</button>
+          <button id="btn-salir" class="boton">Salir</button>
+        </div>
+      </div>
+
+      <h3>Experimentos</h3>
+      <div id="experimentos" class="experimentos"></div>
+    </aside>
+
+    <p class="ayuda">Arrastra para girar · rueda para acercar · clic para interactuar</p>
+
+    <script type="module" src="js/lab.js"></script>
+  </body>
+</html>
