@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tarjetas de reactivos</title>
+    <link rel="stylesheet" href="css/estilos.css" />
+    <style>
+      .rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 24px; }
+      .rejilla img { width: 100%; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.12); }
+      @media print { .no-imprimir { display: none; } .rejilla { grid-template-columns: repeat(3, 1fr); } .portada main { padding: 0; } }
+    </style>
+  </head>
+  <body class="portada">
+    <main>
+      <div class="no-imprimir">
+        <p class="sello"><a href="./">← Inicio</a></p>
+        <h1>Tarjetas de reactivos</h1>
+        <p class="bajada">Imprímelas o ábrelas en otro celular o laptop. Cada una es un reactivo para el modo AR.
+          Prueba juntando 1 + 2, 3 + 4 o 5 + 6.</p>
+        <button class="boton primario" onclick="print()">Imprimir</button>
+      </div>
+      <div class="rejilla">
+        <img src="targets/tarjeta-vinagre.png" alt="Tarjeta 1: vinagre" />
+        <img src="targets/tarjeta-bicarbonato.png" alt="Tarjeta 2: bicarbonato" />
+        <img src="targets/tarjeta-peroxido.png" alt="Tarjeta 3: agua oxigenada" />
+        <img src="targets/tarjeta-yoduro.png" alt="Tarjeta 4: yoduro de potasio" />
+        <img src="targets/tarjeta-soda.png" alt="Tarjeta 5: hidróxido de sodio" />
+        <img src="targets/tarjeta-fenolftaleina.png" alt="Tarjeta 6: fenolftaleína" />
+      </div>
+    </main>
+  </body>
+</html>
