@@ -1,0 +1,90 @@
+// ============================================================
+// mezcla.js — un recipiente que recibe reactivos y reacciona
+// ------------------------------------------------------------
+// Une los DATOS (quimica.js) con las ANIMACIONES (efectos.js).
+// Lo usan el laboratorio 3D y la realidad aumentada.
+//
+//   const mezcla = new Mezcla(vaso);
+//   mezcla.agregar('vinagre');      // sube el nivel
+//   mezcla.agregar('bicarbonato');  // -> reacciona
+//   mezcla.actualizar(dt);          // en cada frame
+// ============================================================
+import { REACTIVOS, buscarReaccion } from './quimica.js';
+import { Burbujas, Espuma, TransicionColor } from './efectos.js';
+
+export class Mezcla {
+  // vaso: el Group que devuelve crearVaso() (tiene userData.liquido)
+  constructor(vaso, alAvisar = () => {}) {
+    this.vaso = vaso;
+    this.alAvisar = alAvisar; // funcion que recibe la reaccion (o null)
+    this.contenido = []; // claves de los reactivos que ya se echaron
+    this.nivel = 0; // 0..1
+    this.nivelObjetivo = 0;
+    this.temperatura = 22; // °C
+
+    const liquido = vaso.userData.liquido;
+    this.color = new TransicionColor(liquido.material);
+
+    // Los efectos se agregan como hijos del vaso: asi se mueven con el
+    // (en AR el vaso esta pegado a una tarjeta que se mueve).
+    this.burbujas = new Burbujas(220, 0.36, 1.25);
+    this.espuma = new Espuma(140, 0.38, 1.0);
+    vaso.add(this.burbujas.objeto, this.espuma.objeto);
+  }
+
+  agregar(clave) {
+    if (this.contenido.length >= 2) this.vaciar();
+    const r = REACTIVOS[clave];
+    this.contenido.push(clave);
+    this.nivelObjetivo = Math.min(0.9, this.nivelObjetivo + 0.4);
+
+    if (this.contenido.length === 1) {
+      this.vaso.userData.liquido.material.color.setHex(r.color);
+      this.alAvisar({ tipo: 'agregado', reactivo: r });
+      return null;
+    }
+
+    // Segundo reactivo: mezclar el color y buscar reaccion.
+    const reaccion = buscarReaccion(this.contenido[0], this.contenido[1]);
+    if (!reaccion) {
+      this.color.ir(r.color, 0.8);
+      this.alAvisar({ tipo: 'nada', a: REACTIVOS[this.contenido[0]], b: r });
+      return null;
+    }
+    this.reaccionar(reaccion);
+    return reaccion;
+  }
+
+  reaccionar(reaccion) {
+    this.color.ir(reaccion.colorFinal, 1.8);
+    if (reaccion.efecto === 'burbujas') this.burbujas.intensidad = 1.5;
+    if (reaccion.efecto === 'espuma') {
+      this.espuma.empezar();
+      this.burbujas.intensidad = 0.6;
+    }
+    if (reaccion.efecto === 'calor') this.temperatura = 58;
+    this.alAvisar({ tipo: 'reaccion', reaccion });
+  }
+
+  vaciar() {
+    this.contenido = [];
+    this.nivelObjetivo = 0;
+    this.burbujas.intensidad = 0;
+    this.espuma.detener();
+    this.temperatura = 22;
+  }
+
+  actualizar(dt) {
+    // El nivel se acerca al objetivo poco a poco (efecto de verter).
+    this.nivel += (this.nivelObjetivo - this.nivel) * Math.min(1, dt * 3);
+    this.vaso.userData.ponerNivel(this.nivel);
+    // Las burbujas se apagan solas con el tiempo.
+    this.burbujas.intensidad = Math.max(0, this.burbujas.intensidad - dt * 0.12);
+    // La temperatura vuelve lentamente a la del ambiente.
+    this.temperatura += (22 - this.temperatura) * dt * 0.05;
+
+    this.color.actualizar(dt);
+    this.burbujas.actualizar(dt);
+    this.espuma.actualizar(dt);
+  }
+}
