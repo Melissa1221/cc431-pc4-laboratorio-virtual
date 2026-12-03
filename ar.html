@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Modo AR · Laboratorio Virtual de Química</title>
+    <link rel="stylesheet" href="css/estilos.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+          "mindar-image-three": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"
+        }
+      }
+    </script>
+  </head>
+  <body class="pagina-ar">
+    <div id="ar"></div>
+
+    <div class="ar-arriba">
+      <a href="./" class="volver">← Inicio</a>
+      <span id="marcador" class="marcador">0 / 3 reacciones</span>
+    </div>
+
+    <div class="ar-hud">
+      <p id="pista" class="ar-tarjeta" style="margin: 0; font-weight: 600">Apunta la cámara a una tarjeta de reactivo</p>
+      <section id="hud" class="ar-tarjeta">
+        <p id="hud-etiqueta" class="info-etiqueta">Cómo jugar</p>
+        <h2 id="hud-titulo">Mezcla con tarjetas</h2>
+        <p id="hud-texto">Junta dos tarjetas frente a la cámara. Toca un frasco para ver qué es.</p>
+      </section>
+    </div>
+
+    <div id="inicio" class="inicio-ar">
+      <div>
+        <h1>Laboratorio en realidad aumentada</h1>
+        <p>
+          Imprime las tarjetas (o ábrelas en otra pantalla) y apunta la cámara. Cada tarjeta es un reactivo:
+          junta dos y mira si reaccionan.
+        </p>
+        <p><a href="tarjetas.html" target="_blank">Ver las tarjetas</a></p>
+        <button id="btn-iniciar" class="boton primario">Abrir cámara</button>
+      </div>
+    </div>
+
+    <script type="module" src="js/ar.js"></script>
+  </body>
+</html>
