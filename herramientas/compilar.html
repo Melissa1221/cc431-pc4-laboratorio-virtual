@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!-- Compila las tarjetas a targets/tarjetas.mind con el compilador de MindAR.
+     Abrir con el servidor local: http://localhost:5173/herramientas/compilar.html -->
+<html><body>
+<meta charset="utf-8"><p id="estado">Compilando…</p>
+<script type="module">
+import { Compiler } from "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js";
+const CLAVES = ['vinagre','bicarbonato','peroxido','yoduro','soda','fenolftaleina'];
+const cargar = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = src; });
+window.resultado = (async () => {
+  const imagenes = await Promise.all(CLAVES.map((c) => cargar(`../targets/tarjeta-${c}.png`)));
+  const compilador = new Compiler();
+  await compilador.compileImageTargets(imagenes, (p) => (document.getElementById('estado').textContent = `Compilando… ${p.toFixed(0)} %`));
+  const datos = await compilador.exportData();
+  const blob = new Blob([datos]);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'tarjetas.mind'; a.textContent = 'Descargar tarjetas.mind';
+  document.body.appendChild(a);
+  document.getElementById('estado').textContent = 'Listo';
+  // tambien en base64 para poder guardarlo desde la terminal
+  let bin = ''; const u = new Uint8Array(datos);
+  for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode(...u.subarray(i, i + 0x8000));
+  return btoa(bin);
+})();
+</script></body></html>
