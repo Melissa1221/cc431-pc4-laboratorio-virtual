@@ -222,7 +222,9 @@ function alEvento(ev) {
     const r = ev.reaccion;
     descubiertas.add(r.titulo);
     $('marcador').textContent = `${descubiertas.size} / ${totalAR} reacciones`;
-    pintar('¡Reacción!', r.titulo, `${r.ecuacion} — ${r.explicacion}`, 'reaccion');
+    // en AR hay poco espacio: ecuacion + las dos ultimas lineas del calculo
+    const calculo = ev.calculo.lineas.slice(-2).join(' · ');
+    pintar('¡Reacción!', r.titulo, `${r.ecuacion} — ${calculo}`, 'reaccion');
     if (navigator.vibrate) navigator.vibrate(120);
   }
 }

@@ -9,7 +9,7 @@
 //   mezcla.agregar('bicarbonato');  // -> reacciona
 //   mezcla.actualizar(dt);          // en cada frame
 // ============================================================
-import { REACTIVOS, buscarReaccion } from './quimica.js';
+import { REACTIVOS, buscarReaccion, calcular, volumenDe, CAPACIDAD_VASO } from './quimica.js';
 import { Burbujas, Espuma, TransicionColor } from './efectos.js';
 
 export class Mezcla {
@@ -21,6 +21,8 @@ export class Mezcla {
     this.nivel = 0; // 0..1
     this.nivelObjetivo = 0;
     this.temperatura = 22; // °C
+    this.volumen = 0; // mL dentro del vaso
+    this.tempObjetivo = 22;
 
     const liquido = vaso.userData.liquido;
     this.color = new TransicionColor(liquido.material);
@@ -36,11 +38,14 @@ export class Mezcla {
     if (this.contenido.length >= 2) this.vaciar();
     const r = REACTIVOS[clave];
     this.contenido.push(clave);
-    this.nivelObjetivo = Math.min(0.9, this.nivelObjetivo + 0.4);
+    // el nivel sale del volumen real: 100 mL en un vaso de 150 mL = 2/3
+    // (un solido casi no suma volumen: se dibuja una capa minima)
+    this.volumen += volumenDe(clave);
+    this.nivelObjetivo = Math.min(0.9, Math.max(0.05, this.volumen / CAPACIDAD_VASO));
 
     if (this.contenido.length === 1) {
       this.vaso.userData.liquido.material.color.setHex(r.color);
-      this.alAvisar({ tipo: 'agregado', reactivo: r });
+      this.alAvisar({ tipo: 'agregado', reactivo: r, clave });
       return null;
     }
 
@@ -62,8 +67,10 @@ export class Mezcla {
       this.espuma.empezar();
       this.burbujas.intensidad = 0.6;
     }
-    if (reaccion.efecto === 'calor') this.temperatura = 58;
-    this.alAvisar({ tipo: 'reaccion', reaccion });
+    const calculo = calcular(reaccion, this.temperatura);
+    // la temperatura sube lo que da el calculo (q = m·c·ΔT), no un numero inventado
+    if (calculo.dT) this.tempObjetivo = this.temperatura + calculo.dT;
+    this.alAvisar({ tipo: 'reaccion', reaccion, calculo });
   }
 
   vaciar() {
@@ -72,6 +79,8 @@ export class Mezcla {
     this.burbujas.intensidad = 0;
     this.espuma.detener();
     this.temperatura = 22;
+    this.tempObjetivo = 22;
+    this.volumen = 0;
   }
 
   actualizar(dt) {
@@ -80,8 +89,10 @@ export class Mezcla {
     this.vaso.userData.ponerNivel(this.nivel);
     // Las burbujas se apagan solas con el tiempo.
     this.burbujas.intensidad = Math.max(0, this.burbujas.intensidad - dt * 0.12);
-    // La temperatura vuelve lentamente a la del ambiente.
-    this.temperatura += (22 - this.temperatura) * dt * 0.05;
+    // La temperatura sube rapido al valor de la reaccion y luego
+    // el vaso se enfria lentamente hacia el ambiente (22 °C).
+    this.temperatura += (this.tempObjetivo - this.temperatura) * Math.min(1, dt * 2);
+    this.tempObjetivo += (22 - this.tempObjetivo) * dt * 0.01;
 
     this.color.actualizar(dt);
     this.burbujas.actualizar(dt);

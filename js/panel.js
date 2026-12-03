@@ -4,11 +4,11 @@
 // Three.js dibuja el 3D; este archivo solo escribe en el panel
 // lateral. Asi lab.js no se llena de codigo de HTML.
 // ============================================================
-import { REACCIONES, REACTIVOS } from './quimica.js';
+import { REACCIONES, REACTIVOS, describirMedida } from './quimica.js';
 
 const $ = (id) => document.getElementById(id);
 
-function pintar({ etiqueta = '', titulo = '', ecuacion = '', texto = '', clase = '' }) {
+function pintar({ etiqueta = '', titulo = '', ecuacion = '', texto = '', clase = '', calculo = [] }) {
   const caja = $('info');
   caja.className = 'info ' + clase;
   $('info-etiqueta').textContent = etiqueta;
@@ -16,6 +16,9 @@ function pintar({ etiqueta = '', titulo = '', ecuacion = '', texto = '', clase =
   $('info-ecuacion').textContent = ecuacion;
   $('info-ecuacion').hidden = !ecuacion;
   $('info-texto').textContent = texto;
+  const lista = $('info-calculo');
+  lista.replaceChildren(...calculo.map((l) => Object.assign(document.createElement('li'), { textContent: l })));
+  lista.hidden = calculo.length === 0;
   // reiniciar la animacion de entrada
   caja.style.animation = 'none';
   void caja.offsetWidth;
@@ -28,13 +31,20 @@ export function mostrarInstrumento(ins, contador = '') {
 
 export function mostrarEvento(ev) {
   if (ev.tipo === 'vertiendo') {
-    pintar({ etiqueta: 'Vertiendo', titulo: ev.reactivo.nombre, ecuacion: ev.reactivo.formula, texto: ev.reactivo.info });
+    pintar({
+      etiqueta: 'Vertiendo',
+      titulo: ev.reactivo.nombre,
+      ecuacion: ev.reactivo.formula,
+      texto: ev.reactivo.info,
+      calculo: [describirMedida(ev.clave)],
+    });
   } else if (ev.tipo === 'agregado') {
     pintar({
       etiqueta: 'En el vaso',
       titulo: ev.reactivo.nombre,
       ecuacion: ev.reactivo.formula,
       texto: 'Ahora elige un segundo reactivo de la repisa.',
+      calculo: [describirMedida(ev.clave)],
     });
   } else if (ev.tipo === 'nada') {
     pintar({
@@ -45,13 +55,24 @@ export function mostrarEvento(ev) {
     });
   } else if (ev.tipo === 'reaccion') {
     const r = ev.reaccion;
-    pintar({ etiqueta: '¡Reacción!', titulo: r.titulo, ecuacion: r.ecuacion, texto: r.explicacion, clase: 'reaccion' });
+    pintar({
+      etiqueta: '¡Reacción!',
+      titulo: r.titulo,
+      ecuacion: r.ecuacion,
+      texto: r.explicacion,
+      clase: 'reaccion',
+      calculo: ev.calculo.lineas,
+    });
     marcarDescubierta(r);
   }
 }
 
 export function ponerTemperatura(t) {
   $('temperatura').textContent = `${t.toFixed(1)} °C`;
+}
+
+export function ponerVolumen(v) {
+  $('volumen').textContent = `${Math.round(v)} mL`;
 }
 
 // ---------- experimentos sugeridos + contador de descubiertas ----------

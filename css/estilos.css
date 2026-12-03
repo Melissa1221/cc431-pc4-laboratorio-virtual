@@ -49,6 +49,7 @@ button { font: inherit; cursor: pointer; }
 .info p { margin: 0 0 6px; line-height: 1.45; font-size: 14px; }
 .info-etiqueta { font-size: 11px !important; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--acento); }
 .info.reaccion .info-etiqueta { color: var(--fucsia); }
+.calculo { margin: 6px 0 0; padding: 8px 10px 8px 26px; background: #f6f8fa; border-radius: 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 1.6; }
 .ecuacion { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px !important; background: #eef3f6; padding: 6px 8px; border-radius: 8px; }
 @keyframes entrar { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 

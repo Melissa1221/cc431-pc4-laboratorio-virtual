@@ -248,7 +248,7 @@ function verter(frasco) {
   ocupado = true;
   const sobreVaso = vaso.position.clone().add(new THREE.Vector3(-0.55, 1.45, 0));
   vertidos.push({ frasco, t: 0, desde: frasco.userData.casa, hasta: sobreVaso });
-  ui.mostrarEvento({ tipo: 'vertiendo', reactivo: REACTIVOS[frasco.userData.reactivo] });
+  ui.mostrarEvento({ tipo: 'vertiendo', reactivo: REACTIVOS[frasco.userData.reactivo], clave: frasco.userData.reactivo });
 }
 
 const suave = (t) => t * t * (3 - 2 * t);
@@ -345,6 +345,7 @@ renderer.setAnimationLoop(() => {
   mezcla.actualizar(dt);
   termometro.userData.ponerTemperatura(mezcla.temperatura);
   ui.ponerTemperatura(mezcla.temperatura);
+  ui.ponerVolumen(mezcla.volumen);
 
   // la llama del mechero parpadea (escala con dos senos)
   mechero.userData.llama.scale.set(1, 1 + Math.sin(t * 20) * 0.08 + Math.sin(t * 7) * 0.05, 1);

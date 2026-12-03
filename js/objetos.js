@@ -248,9 +248,9 @@ export function crearTermometro() {
   const columna = new THREE.Mesh(geoCol, bulbo.material);
   columna.position.y = 0.1;
   g.add(columna);
-  // temperatura de 0 a 100 °C -> altura de 0.05 a 1.0
+  // temperatura de 0 a 50 °C -> altura de 0.05 a 1.0
   g.userData.ponerTemperatura = (t) => {
-    columna.scale.y = 0.05 + (t / 100) * 0.95;
+    columna.scale.y = 0.05 + (Math.min(t, 50) / 50) * 0.95;
   };
   g.userData.ponerTemperatura(22);
   g.userData.instrumento = 'termometro';
