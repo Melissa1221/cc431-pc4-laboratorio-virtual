@@ -61,6 +61,10 @@ function etiqueta3D(texto, fondo) {
   return sprite;
 }
 
+// de pie sobre la tarjeta, inclinado ~20° hacia la camara
+const INCLINACION = 0.35;
+const BASE_Y = -0.2; // la base del frasco, un poco abajo del centro de la tarjeta
+
 async function iniciar() {
   // ---------- 1. MindAR crea la escena, la camara y el renderer ----------
   const mindar = new MindARThree({
@@ -84,21 +88,23 @@ async function iniciar() {
     const anchor = mindar.addAnchor(indice);
 
     // La tarjeta es el plano XY del anchor y el eje Z sale hacia la camara.
-    // El frasco esta modelado "de pie" en Y: se gira 90° en X para que
-    // salga de la tarjeta hacia el usuario.
+    // El frasco esta modelado "de pie" en Y. Como la tarjeta casi siempre se
+    // muestra de frente (el celular hacia la webcam), el frasco queda de pie
+    // sobre la tarjeta, apenas inclinado hacia la camara, y adelantado en Z
+    // para que flote delante del dibujo.
     let frasco;
     if (r.objeto === 'clavo') {
       // el hierro es un clavo acostado sobre la tarjeta
       frasco = crearClavo();
       frasco.rotation.x = Math.PI / 2;
       frasco.scale.setScalar(1.2);
-      frasco.position.set(0, 0.12, 0);
+      frasco.position.set(0, -0.1, 0); // a la altura del liquido del vaso: se ve sumergido
     } else {
       // fotosensibles: frasco ambar, como en el laboratorio
       frasco = crearFrasco(r.color, { ambar: r.fotosensible });
-      frasco.rotation.x = Math.PI / 2;
+      frasco.rotation.x = INCLINACION;
       frasco.scale.setScalar(0.55);
-      frasco.position.set(0, 0.12, 0);
+      frasco.position.set(0, BASE_Y, 0);
     }
     frasco.userData.clave = clave;
     anchor.group.add(frasco);
@@ -118,8 +124,8 @@ async function iniciar() {
 
   // ---------- 3. el vaso de reaccion (uno solo, se mueve al par activo) ----------
   const vaso = crearVaso();
-  vaso.rotation.x = Math.PI / 2;
-  vaso.scale.setScalar(0.6);
+  vaso.rotation.x = INCLINACION;
+  vaso.scale.setScalar(0.42);
   vaso.visible = false;
   // redox: el clavo de la tarjeta se cubre de cobre
   const clavoAR = tarjetas.find((t) => t.clave === 'hierro').frasco;
@@ -194,7 +200,7 @@ async function iniciar() {
         // ubicar el vaso a medio camino entre las dos tarjetas:
         // se lleva la posicion de B al sistema de coordenadas de A
         const bLocal = a.anchor.group.worldToLocal(pB.clone());
-        vaso.position.set(bLocal.x / 2, bLocal.y / 2, 0.05);
+        vaso.position.set(bLocal.x / 2, bLocal.y / 2 + BASE_Y, 0.3);
       } else {
         pedir('Junta más las tarjetas');
       }
@@ -212,7 +218,7 @@ async function iniciar() {
       const f = tj.frasco;
       f.userData.salto = Math.max(0, (f.userData.salto || 0) - dt * 1.5);
       const s = f.userData.salto;
-      f.position.z = 0.02 + Math.sin(t * 2) * 0.02 + Math.sin(s * Math.PI) * 0.3;
+      f.position.z = 0.2 + Math.sin(t * 2) * 0.02 + Math.sin(s * Math.PI) * 0.3;
       f.rotation.y = s * Math.PI * 2; // una vuelta completa durante el salto
     }
     mezcla.actualizar(dt);
