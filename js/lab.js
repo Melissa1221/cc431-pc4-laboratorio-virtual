@@ -22,7 +22,12 @@ import {
   crearBalanza,
   crearTermometro,
   crearGafas,
+  crearClavo,
+  crearExtintor,
+  crearBotiquin,
+  crearBidones,
 } from './objetos.js';
+import { TransicionColor } from './efectos.js';
 import { Mezcla } from './mezcla.js';
 import * as ui from './panel.js';
 
@@ -165,13 +170,26 @@ for (const [obj, x, z] of colocar) {
   escena.add(obj);
   clicables.push(obj);
 }
+// equipos de seguridad: ubicarlos es lo primero al entrar (y entran al recorrido)
+const seguridad = [
+  [crearExtintor(), -4.0, 0, 0.6],
+  [crearBotiquin(), -4.3, 2.3, -3.1],
+  [crearBidones(), 3.75, 0, 0.4],
+];
+for (const [obj, x, y, z] of seguridad) {
+  conSombra(obj);
+  obj.position.set(x, y, z);
+  escena.add(obj);
+  clicables.push(obj);
+}
+
 const matraz = colocar[0][0];
 matraz.userData.ponerNivel(0.6);
 matraz.userData.liquido.material.color.setHex(0x3ddc84);
 const mechero = colocar[3][0];
 
 // ---------- 5. frascos de reactivos en la repisa ----------
-const claves = Object.keys(REACTIVOS);
+const claves = Object.keys(REACTIVOS).filter((c) => !REACTIVOS[c].objeto); // el clavo va en la mesa
 const frascos = {};
 claves.forEach((clave, i) => {
   const r = REACTIVOS[clave];
@@ -187,8 +205,60 @@ claves.forEach((clave, i) => {
   frascos[clave] = f;
 });
 
+// El clavo de hierro: un reactivo solido que se mete entero al vaso.
+const clavo = conSombra(crearClavo());
+clavo.position.set(-0.75, MESA_Y, 0.85);
+clavo.userData.reactivo = 'hierro';
+clavo.userData.casa = clavo.position.clone();
+const eClavo = etiqueta('Fe', 'etiqueta etiqueta-frasco');
+eClavo.position.y = 0.25;
+clavo.add(eClavo);
+escena.add(clavo);
+clicables.push(clavo);
+frascos.hierro = clavo;
+const colorClavo = new TransicionColor(clavo.userData.material);
+
+function devolverClavo() {
+  if (!clavo.userData.dentro) return;
+  clavo.userData.dentro = false;
+  clavo.position.copy(clavo.userData.casa);
+  clavo.rotation.set(0, 0, 0);
+  clavo.userData.material.color.setHex(REACTIVOS.hierro.color);
+  colorClavo.t = 1;
+}
+
 // ---------- 6. la mezcla (datos + animacion) ----------
-const mezcla = new Mezcla(vaso, ui.mostrarEvento);
+// Rotulo del vaso: en el laboratorio toda solucion se rotula
+// (casi todas son transparentes y no se sabe que hay adentro).
+const rotulo = etiqueta('', 'etiqueta etiqueta-rotulo');
+rotulo.position.set(0, 0.55, 0.5); // pegado al frente del vaso, como un sticker
+rotulo.visible = false;
+vaso.add(rotulo);
+
+function rotular() {
+  const partes = mezcla.contenido.map((c) => {
+    const m = REACTIVOS[c].medida;
+    return `${REACTIVOS[c].formula} ${m.masa ? m.masa + ' g' : m.volumen + ' mL'}`;
+  });
+  rotulo.element.textContent = partes.join(' + ');
+  rotulo.visible = partes.length > 0;
+}
+
+function alEvento(ev) {
+  // si el clavo quedo de una mezcla anterior, vuelve a la mesa
+  if (ev.tipo === 'agregado' && ev.clave !== 'hierro') devolverClavo();
+  // redox: el clavo se cubre de cobre (gris -> anaranjado)
+  if (ev.tipo === 'reaccion' && ev.reaccion.efecto === 'deposito') colorClavo.ir(0xc0622f, 6);
+  ui.mostrarEvento(ev);
+  rotular();
+}
+const mezcla = new Mezcla(vaso, alEvento);
+
+function vaciarTodo() {
+  mezcla.vaciar();
+  devolverClavo();
+  rotular();
+}
 
 // ---------- 7. raycaster: saber que objeto esta bajo el mouse ----------
 // Se lanza un rayo desde la camara que pasa por el pixel del mouse.
@@ -247,7 +317,14 @@ function verter(frasco) {
   if (ocupado) return;
   ocupado = true;
   const sobreVaso = vaso.position.clone().add(new THREE.Vector3(-0.55, 1.45, 0));
-  vertidos.push({ frasco, t: 0, desde: frasco.userData.casa, hasta: sobreVaso });
+  if (frasco === clavo) {
+    // el clavo no se vierte: se suelta dentro del vaso y se queda ahi
+    const arriba = vaso.position.clone().add(new THREE.Vector3(-0.1, 1.5, 0));
+    const adentro = vaso.position.clone().add(new THREE.Vector3(-0.1, 0.05, 0));
+    vertidos.push({ frasco, t: 0, desde: clavo.position.clone(), hasta: arriba, adentro, soltar: true });
+  } else {
+    vertidos.push({ frasco, t: 0, desde: frasco.userData.casa, hasta: sobreVaso });
+  }
   ui.mostrarEvento({ tipo: 'vertiendo', reactivo: REACTIVOS[frasco.userData.reactivo], clave: frasco.userData.reactivo });
 }
 
@@ -259,6 +336,26 @@ function actualizarVertidos(dt) {
     const tAntes = v.t;
     v.t += dt / 2.6; // dura 2,6 s
     const f = v.frasco;
+    if (v.soltar) {
+      if (v.t < 0.5) {
+        // arco hasta encima del vaso, girando hasta quedar casi vertical
+        const k = suave(v.t / 0.5);
+        f.position.lerpVectors(v.desde, v.hasta, k);
+        f.position.y += Math.sin(k * Math.PI) * 0.4;
+        f.rotation.z = -k * 1.25;
+      } else if (v.t < 1) {
+        // cae dentro del vaso (aceleracion: k al cuadrado)
+        const k = (v.t - 0.5) / 0.5;
+        f.position.lerpVectors(v.hasta, v.adentro, k * k);
+        if (tAntes < 0.75 && v.t >= 0.75) mezcla.agregar('hierro');
+      } else {
+        f.position.copy(v.adentro);
+        f.userData.dentro = true;
+        vertidos.splice(i, 1);
+        ocupado = false;
+      }
+      continue;
+    }
     if (v.t < 0.35) {
       // ida: arco (sube y baja con un seno)
       const k = suave(v.t / 0.35);
@@ -321,9 +418,10 @@ function actualizarRecorrido(dt) {
 }
 
 // ---------- 10. botones del panel ----------
-ui.alVaciar(() => mezcla.vaciar());
+ui.alVaciar(vaciarTodo);
 ui.alElegirExperimento((a, b) => {
-  mezcla.vaciar();
+  if (ocupado) return;
+  vaciarTodo();
   verter(frascos[a]);
   // el segundo frasco sale cuando termina el primero
   const espera = setInterval(() => {
@@ -343,6 +441,7 @@ renderer.setAnimationLoop(() => {
   actualizarVertidos(dt);
   actualizarRecorrido(dt);
   mezcla.actualizar(dt);
+  colorClavo.actualizar(dt);
   termometro.userData.ponerTemperatura(mezcla.temperatura);
   ui.ponerTemperatura(mezcla.temperatura);
   ui.ponerVolumen(mezcla.volumen);

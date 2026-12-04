@@ -36,7 +36,7 @@ export function mostrarEvento(ev) {
       titulo: ev.reactivo.nombre,
       ecuacion: ev.reactivo.formula,
       texto: ev.reactivo.info,
-      calculo: [describirMedida(ev.clave)],
+      calculo: [describirMedida(ev.clave), `Pictograma: ${ev.reactivo.peligro}`],
     });
   } else if (ev.tipo === 'agregado') {
     pintar({
@@ -103,7 +103,11 @@ export function alElegirExperimento(fn) {
 export function alVaciar(fn) {
   $('btn-vaciar').onclick = () => {
     fn();
-    pintar({ etiqueta: 'Listo', titulo: 'Vaso vacío', texto: 'Haz clic en un frasco de la repisa para echarlo al vaso.' });
+    pintar({
+      etiqueta: 'Residuos',
+      titulo: 'Vaso vacío',
+      texto: 'El contenido va a su bidón de residuos rotulado, nunca al lavadero. Luego, haz clic en otro frasco.',
+    });
   };
 }
 
