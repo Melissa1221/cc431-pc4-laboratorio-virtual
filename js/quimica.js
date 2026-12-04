@@ -37,6 +37,7 @@ export const REACTIVOS = {
     medida: { volumen: 50, molaridad: 0.882, masaMolar: 34.01, nota: '3 % m/v' },
     peligro: 'Sin pictograma a 3 % (concentrada: corrosivo y comburente)',
     rotulo: '3 %', // concentracion que va en la etiqueta del frasco
+    fotosensible: true, // frasco ambar; despues de usarlo se envuelve en papel aluminio
     info: 'Peróxido de hidrógeno. Se descompone en agua y oxígeno.',
   },
   yoduro: {
@@ -47,6 +48,7 @@ export const REACTIVOS = {
     medida: { volumen: 5, molaridad: 2.0, masaMolar: 166.0 },
     peligro: 'Sin pictograma',
     rotulo: '2 M', // concentracion que va en la etiqueta del frasco
+    fotosensible: true, // frasco ambar; despues de usarlo se envuelve en papel aluminio
     info: 'Catalizador: acelera la descomposición del agua oxigenada.',
   },
   soda: {
@@ -179,7 +181,7 @@ export const REACCIONES = [
     efecto: 'deposito',
     colorFinal: 0x4f93d8, // en pocos minutos sigue azul, apenas se aclara (el verde del Fe²⁺ tarda horas)
     explicacion:
-      'Redox: el hierro se oxida (Fe → Fe²⁺ + 2e⁻) y el ion cobre se reduce (Cu²⁺ + 2e⁻ → Cu). La parte sumergida del clavo se cubre de cobre rosado-anaranjado; con horas, la solución pasa de azul a verde.',
+      'Redox: el hierro se oxida (Fe → Fe²⁺ + 2e⁻) y el ion cobre se reduce (Cu²⁺ + 2e⁻ → Cu). La parte sumergida del clavo se cubre de cobre rosado-anaranjado; con horas, la solución pasa de azul a verde. Al revés no reacciona: el cobre es menos activo que el hierro (serie de actividad de los metales).',
   },
   {
     reactivos: ['sulfato', 'soda'],
@@ -188,9 +190,9 @@ export const REACCIONES = [
     titulo: 'Precipitado de cobre',
     ecuacion: 'CuSO₄ + 2 NaOH → Cu(OH)₂↓ + Na₂SO₄',
     efecto: 'precipitado',
-    colorFinal: 0x7cc4ef,
+    colorFinal: 0x3fa3d8, // turbio turquesa
     explicacion:
-      'Reacción de precipitación: el hidróxido de cobre(II) no se disuelve en agua; aparece como grumos gelatinosos azules que caen al fondo.',
+      'Reacción de precipitación: el hidróxido de cobre(II) no se disuelve en agua; aparece como nubes gelatinosas celestes que se depositan en el fondo.',
   },
 ];
 
@@ -290,6 +292,52 @@ export function calcular(reaccion, temperatura = 22) {
   return { lineas, dT };
 }
 
+// ------------------------------------------------------------
+// pH de lo que hay en el vaso (lo que lee el pH-metro).
+// Solo los casos que se pueden calcular con seguridad:
+//   base fuerte:  pH = 14 + log[OH⁻]
+//   acido debil:  [H⁺] = √(Ka·C)        base debil: [OH⁻] = √(Kb·C)
+//   buffer:       pH = pKa + log(base/acido)   (Henderson-Hasselbalch)
+// Devuelve null si no se calcula.
+// ------------------------------------------------------------
+const PKA_ACETICO = 4.76;
+const PKB_NH3 = 4.75;
+
+export function phDe(contenido) {
+  if (!contenido.length) return null;
+  const v = contenido.reduce((s, c) => s + volumenDe(c), 0) / 1000; // L
+  const tiene = (c) => contenido.includes(c);
+  const n = (c) => (tiene(c) ? moles(c) : 0);
+  const debil = (C, pK) => 0.5 * (pK - Math.log10(C)); // pH de acido debil (o pOH de base debil)
+
+  let oh = n('soda');
+  let acido = n('vinagre');
+  let acetato = 0;
+  let nh3 = n('amoniaco');
+  // reacciones que consumen acido o base
+  if (tiene('bicarbonato') && acido) {
+    const x = Math.min(acido, n('bicarbonato'));
+    acido -= x;
+    acetato += x;
+  }
+  if (oh && acido) {
+    const x = Math.min(oh, acido);
+    oh -= x;
+    acido -= x;
+    acetato += x;
+  }
+  if (tiene('sulfato')) {
+    const cu = n('sulfato');
+    if (oh) oh = Math.max(0, oh - 2 * cu); // precipita Cu(OH)2
+    if (nh3) nh3 = Math.max(0, nh3 - 4 * cu); // forma el complejo
+  }
+  if (oh > 1e-6) return 14 + Math.log10(oh / v);
+  if (nh3 > 1e-6) return 14 - debil(nh3 / v, PKB_NH3);
+  if (acido > 1e-6 && acetato > 1e-6) return PKA_ACETICO + Math.log10(acetato / acido);
+  if (acido > 1e-6) return debil(acido / v, PKA_ACETICO);
+  return null;
+}
+
 // Busca la reaccion de dos reactivos (a, b), en cualquier orden.
 // Devuelve null si no reaccionan.
 export function buscarReaccion(a, b) {
@@ -315,7 +363,7 @@ export const INSTRUMENTOS = {
   },
   probeta: {
     nombre: 'Probeta graduada',
-    uso: 'Medir volúmenes con más precisión que un vaso. Es volumétrica: nunca se seca en la estufa, el calor la descalibra. Se seca con la toalla.',
+    uso: 'Medir volúmenes con más precisión que un vaso. El reactivo se trasvasa del frasco a la probeta (nunca se mete una pipeta al frasco original: se contamina). Es volumétrica: nunca se seca en la estufa, el calor la descalibra.',
   },
   tubos: {
     nombre: 'Gradilla con tubos de ensayo',
@@ -336,6 +384,14 @@ export const INSTRUMENTOS = {
   gafas: {
     nombre: 'Gafas de seguridad',
     uso: 'Protegen los ojos de salpicaduras. Son obligatorias en el laboratorio.',
+  },
+  luna: {
+    nombre: 'Luna de reloj',
+    uso: 'Plato de vidrio para pesar sólidos en la balanza. No es volumétrica: se puede secar en la estufa.',
+  },
+  phmetro: {
+    nombre: 'pH-metro',
+    uso: 'Mide el pH de la solución. Se calibra SIEMPRE antes de usarlo, con soluciones buffer (pH 4, 7 y 10). El papel tornasol es más rápido, pero el pH-metro es más seguro.',
   },
   extintor: {
     nombre: 'Extintor',
