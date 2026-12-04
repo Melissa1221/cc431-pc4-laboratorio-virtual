@@ -260,6 +260,13 @@ function alEvento(ev) {
 const totalAR = REACCIONES.filter((r) => r.reactivos.every((c) => ORDEN.includes(c))).length;
 $('marcador').textContent = `0 / ${totalAR} reacciones`;
 
+// el modo AR se abre despues del vestuario (o con ?entrar para pruebas)
+if (sessionStorage.getItem('vestuario') === 'listo' || new URLSearchParams(location.search).has('entrar')) {
+  $('falta-vestuario').hidden = true;
+  $('btn-vestuario').hidden = true;
+  $('btn-iniciar').hidden = false;
+}
+
 $('btn-iniciar').onclick = () => {
   $('btn-iniciar').textContent = 'Abriendo cámara…';
   iniciar().catch((err) => {
