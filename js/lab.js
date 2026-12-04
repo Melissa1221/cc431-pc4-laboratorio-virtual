@@ -197,7 +197,7 @@ claves.forEach((clave, i) => {
   f.position.set(-2.8 + i * 0.8, REPISA_Y, -2.8);
   f.userData.reactivo = clave;
   f.userData.casa = f.position.clone(); // a donde vuelve despues de verter
-  const e = etiqueta(r.formula, 'etiqueta etiqueta-frasco');
+  const e = etiqueta(`${r.formula}\n${r.rotulo}`, 'etiqueta etiqueta-frasco');
   e.position.y = 1.0;
   f.add(e);
   escena.add(f);

@@ -138,3 +138,4 @@ button { font: inherit; cursor: pointer; }
 #btn-entrar { margin-top: 10px; }
 #btn-entrar:disabled { opacity: 0.5; cursor: not-allowed; }
 @media (max-width: 640px) { .epp-caja { flex-direction: column; gap: 8px; padding: 18px; } .epp-persona { width: 110px; } }
+.etiqueta-frasco { white-space: pre-line; text-align: center; line-height: 1.25; }
