@@ -165,8 +165,8 @@ async function iniciar() {
     const dt = Math.min(reloj.getDelta(), 0.05);
     const visibles = tarjetas.filter((t) => t.visible);
 
-    if (visibles.length === 0) pedir('Apunta la cámara a una tarjeta de reactivo');
-    else if (visibles.length === 1) pedir('Acerca una segunda tarjeta para mezclar');
+    if (visibles.length === 0) pedir('Muestra a la cámara el celular con dos tarjetas');
+    else if (visibles.length === 1) pedir('Veo una tarjeta: muestra la segunda al lado');
 
     if (visibles.length === 2) {
       const [a, b] = visibles;
@@ -178,7 +178,7 @@ async function iniciar() {
       const distancia = pA.distanceTo(pB) / escala;
 
       if (distancia < DISTANCIA_MEZCLA) {
-        pedir('¡Mezclando! Separa las tarjetas para probar otra');
+        pedir('¡Mezclando! Para otra reacción, cambia las tarjetas');
         const par = [a.clave, b.clave].sort().join('+');
         if (par !== parActual) {
           // si el par anterior era el redox, el clavo vuelve a ser gris

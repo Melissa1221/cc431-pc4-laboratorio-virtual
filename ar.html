@@ -24,7 +24,7 @@
     </div>
 
     <div class="ar-hud">
-      <p id="pista" class="ar-tarjeta" style="margin: 0; font-weight: 600">Apunta la cámara a una tarjeta de reactivo</p>
+      <p id="pista" class="ar-tarjeta" style="margin: 0; font-weight: 600">Muestra a la cámara el celular con dos tarjetas</p>
       <section id="hud" class="ar-tarjeta">
         <p id="hud-etiqueta" class="info-etiqueta">Cómo jugar</p>
         <h2 id="hud-titulo">Mezcla con tarjetas</h2>
@@ -35,11 +35,17 @@
     <div id="inicio" class="inicio-ar">
       <div>
         <h1>Laboratorio en realidad aumentada</h1>
-        <p>
-          Imprime las tarjetas (o ábrelas en otra pantalla) y apunta la cámara. Cada tarjeta es un reactivo:
-          junta dos y mira si reaccionan.
-        </p>
-        <p><a href="tarjetas.html" target="_blank">Ver las tarjetas</a></p>
+        <p>Cada tarjeta es un reactivo. Pones dos frente a la cámara y la reacción aparece encima, en 3D.</p>
+        <ol class="pasos-ar">
+          <li>
+            <strong>En tu celular</strong>, escanea este código (o abre <a href="tarjetas.html" target="_blank">Tarjetas</a>)
+            y elige dos reactivos.
+            <img src="assets/qr-tarjetas.png" alt="Código QR que abre la página de tarjetas" class="qr" />
+          </li>
+          <li><strong>Aquí</strong>, abre la cámara y muéstrale la pantalla del celular.</li>
+          <li>Toca un frasco para ver qué es. Para otra reacción, en el celular toca <em>Cambiar reactivos</em>.</li>
+        </ol>
+        <p class="nota-ar">No necesitas impresora. También funciona al revés: este modo en el celular y las tarjetas en la laptop.</p>
         <!-- como en el laboratorio: primero el vestuario (EPP y normas) -->
         <p id="falta-vestuario">Antes de mezclar hay que prepararse: ponerse el EPP y ubicar los equipos de seguridad.</p>
         <a id="btn-vestuario" class="boton primario" href="lab.html?para=ar">Ir al vestuario</a>

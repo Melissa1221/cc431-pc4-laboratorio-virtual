@@ -148,3 +148,9 @@ button { font: inherit; cursor: pointer; }
 /* durante el vestuario o el cierre solo se ve el paso actual */
 body.guiando .panel > :not(#info) { display: none; }
 body.en-vestuario .capa-etiquetas > * { visibility: hidden; }
+.pasos-ar { text-align: left; padding-left: 20px; line-height: 1.5; color: var(--suave); }
+.pasos-ar li { margin-bottom: 8px; }
+.pasos-ar strong { color: var(--tinta); }
+.qr { display: block; width: 120px; margin: 8px 0; image-rendering: pixelated; }
+.nota-ar { font-size: 13px; }
+.inicio-ar { overflow-y: auto; }
