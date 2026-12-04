@@ -158,11 +158,12 @@ export class TransicionColor {
 // donde se queda formando una capa.
 // ------------------------------------------------------------
 export class Precipitado {
-  constructor(cantidad = 170, radio = 0.36, color = 0x0b3fa8) {
+  constructor(cantidad = 170, radio = 0.36, color = 0x9fd6f2) {
     this.cantidad = cantidad;
     this.radio = radio;
     const geo = new THREE.IcosahedronGeometry(1, 1); // grumos redondeados e irregulares
-    // gelatinoso: brillante (opaco: si fuera transparente el liquido lo taparia)
+    // gelatinoso celeste, como en el video de referencia (opaco: si fuera
+    // transparente el liquido lo taparia)
     const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.25 });
     this.objeto = new THREE.InstancedMesh(geo, mat, cantidad);
     this.objeto.visible = false;

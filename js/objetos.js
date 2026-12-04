@@ -103,8 +103,20 @@ export function crearMatraz() {
   return g;
 }
 
+// Vidrio ambar: para reactivos fotosensibles (la luz los degrada).
+const vidrioAmbar = new THREE.MeshStandardMaterial({
+  color: 0x9a5a12,
+  transparent: true,
+  opacity: 0.55,
+  roughness: 0.1,
+  side: THREE.DoubleSide,
+  depthWrite: false,
+});
+const aluminio = new THREE.MeshStandardMaterial({ color: 0xd9dde2, metalness: 0.9, roughness: 0.35 });
+
 // Frasco de reactivo con tapa y etiqueta de color.
-export function crearFrasco(colorReactivo) {
+// ambar: true -> vidrio ambar y userData.envolver() lo cubre con papel aluminio.
+export function crearFrasco(colorReactivo, { ambar = false } = {}) {
   const g = recipiente(
     [
       [0, 0],
@@ -119,6 +131,23 @@ export function crearFrasco(colorReactivo) {
   );
   g.userData.ponerNivel(0.8);
   g.userData.liquido.material.color.setHex(colorReactivo);
+  if (ambar) {
+    g.children[0].material = vidrioAmbar;
+    // papel aluminio arrugado: cilindro con los vertices movidos al azar
+    const geo = new THREE.CylinderGeometry(0.255, 0.255, 0.5, 20, 6, true);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const k = 1 + (Math.random() - 0.5) * 0.08;
+      pos.setX(i, pos.getX(i) * k);
+      pos.setZ(i, pos.getZ(i) * k);
+    }
+    geo.computeVertexNormals();
+    const papel = new THREE.Mesh(geo, aluminio);
+    papel.position.y = 0.27;
+    papel.visible = false;
+    g.add(papel);
+    g.userData.envolver = () => (papel.visible = true);
+  }
 
   const tapa = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.1, 24), plasticoNegro);
   tapa.position.y = 0.77;
@@ -145,7 +174,7 @@ export function crearProbeta() {
     0.09,
     1.4
   );
-  g.userData.ponerNivel(0.4);
+  g.userData.ponerNivel(0);
   g.userData.liquido.material.color.setHex(0x9ad7ff);
   // base hexagonal (cilindro de 6 lados)
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.05, 6), vidrio);
@@ -359,5 +388,58 @@ export function crearBidones() {
     g.add(b, tapa, franja);
   });
   g.userData.instrumento = 'residuos';
+  return g;
+}
+
+// Luna de reloj: plato de vidrio curvo para pesar solidos.
+export function crearLunaReloj() {
+  const puntos = [];
+  for (let i = 0; i <= 10; i++) {
+    const x = (i / 10) * 0.28;
+    puntos.push(new THREE.Vector2(x, x * x * 0.6)); // parabola: curva hacia arriba
+  }
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(puntos, 32), vidrio));
+  // montoncito de solido (invisible hasta que se pesa)
+  const monton = new THREE.Mesh(
+    new THREE.SphereGeometry(0.12, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 })
+  );
+  monton.scale.y = 0.4;
+  monton.position.y = 0.01;
+  monton.visible = false;
+  g.add(monton);
+  g.userData.monton = monton;
+  g.userData.instrumento = 'luna';
+  return g;
+}
+
+// pH-metro: caja con pantalla + electrodo sobre un soporte.
+export function crearPhmetro() {
+  const g = new THREE.Group();
+  const caja = new THREE.Mesh(
+    new THREE.BoxGeometry(0.5, 0.16, 0.4),
+    new THREE.MeshStandardMaterial({ color: 0x2b4c7e, roughness: 0.5 })
+  );
+  caja.position.y = 0.08;
+  const pantalla = new THREE.Mesh(
+    new THREE.BoxGeometry(0.3, 0.02, 0.16),
+    new THREE.MeshBasicMaterial({ color: 0x1b2a1b })
+  );
+  pantalla.position.set(0, 0.17, -0.02);
+  const varilla = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.9, 8), metal);
+  varilla.position.set(0.32, 0.45, 0);
+  const brazo = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.03), metal);
+  brazo.position.set(0.2, 0.85, 0);
+  const electrodo = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.025, 0.025, 0.45, 12),
+    new THREE.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.3 })
+  );
+  electrodo.position.set(0.07, 0.62, 0);
+  const bulbo = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 12), vidrio);
+  bulbo.position.set(0.07, 0.38, 0);
+  g.add(caja, pantalla, varilla, brazo, electrodo, bulbo);
+  g.userData.pantalla = pantalla;
+  g.userData.instrumento = 'phmetro';
   return g;
 }
