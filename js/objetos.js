@@ -371,6 +371,24 @@ export function crearBotiquin() {
   return g;
 }
 
+// Un bidon de residuos con tapa de color y su rotulo.
+export function crearBidon(color, texto) {
+  const g = new THREE.Group();
+  const blanco = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.6 });
+  const cuerpo = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.55, 0.34), blanco);
+  cuerpo.position.y = 0.275;
+  const tapaMat = new THREE.MeshStandardMaterial({ color });
+  const tapa = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 16), tapaMat);
+  tapa.position.y = 0.58;
+  const rot = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.3, 0.15),
+    new THREE.MeshBasicMaterial({ map: texturaTexto(texto.split(' '), { fondo: '#' + color.toString(16).padStart(6, '0'), tinta: '#ffffff', tam: 30 }) })
+  );
+  rot.position.set(0, 0.3, 0.171);
+  g.add(cuerpo, tapa, rot);
+  return g;
+}
+
 // Bidones de residuos con tapa de color (uno por tipo de residuo).
 export function crearBidones() {
   const g = new THREE.Group();
@@ -441,5 +459,257 @@ export function crearPhmetro() {
   g.add(caja, pantalla, varilla, brazo, electrodo, bulbo);
   g.userData.pantalla = pantalla;
   g.userData.instrumento = 'phmetro';
+  return g;
+}
+
+// ============================================================
+// Vestuario (antes de entrar) y piezas para la guia interactiva
+// ============================================================
+
+// Textura con texto (para cajas, carteles): se dibuja en un <canvas>.
+function texturaTexto(lineas, { fondo = '#ffffff', tinta = '#10222e', ancho = 256, alto = 128, tam = 40 } = {}) {
+  const c = document.createElement('canvas');
+  c.width = ancho;
+  c.height = alto;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = fondo;
+  ctx.fillRect(0, 0, ancho, alto);
+  ctx.fillStyle = tinta;
+  ctx.font = `bold ${tam}px Helvetica, Arial, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  lineas.forEach((l, i) => ctx.fillText(l, ancho / 2, (alto / (lineas.length + 1)) * (i + 1)));
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// Persona: capsulas y esferas. Cada prenda se "pone" con un metodo:
+// ponerBata(), ponerGuantes(), ponerGafas(), ponerZapatos().
+export function crearPersona() {
+  const g = new THREE.Group();
+  const piel = new THREE.MeshStandardMaterial({ color: 0xf1c7a3, roughness: 0.7 });
+  const polo = new THREE.MeshStandardMaterial({ color: 0x4a6fa5, roughness: 0.8 });
+  const short = new THREE.MeshStandardMaterial({ color: 0x8a6d3b, roughness: 0.8 });
+  const parte = (geo, mat, x, y, z = 0) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    g.add(m);
+    return m;
+  };
+  parte(new THREE.SphereGeometry(0.2, 24, 16), piel, 0, 1.72);
+  const pelo = parte(new THREE.SphereGeometry(0.21, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2b1d14 }), 0, 1.75);
+  pelo.rotation.x = -0.3;
+  parte(new THREE.CapsuleGeometry(0.22, 0.45, 6, 16), polo, 0, 1.15);
+  const brazos = [-0.32, 0.32].map((x) => parte(new THREE.CapsuleGeometry(0.07, 0.5, 4, 10), piel, x, 1.12));
+  const manos = [-0.32, 0.32].map((x) => parte(new THREE.SphereGeometry(0.075, 12, 10), piel, x, 0.78));
+  // piernas: arriba short, abajo piel (se cambian por pantalon largo)
+  [-0.11, 0.11].forEach((x) => parte(new THREE.CapsuleGeometry(0.09, 0.2, 4, 10), short, x, 0.68));
+  const pantorrillas = [-0.11, 0.11].map((x) => parte(new THREE.CapsuleGeometry(0.08, 0.35, 4, 10), piel, x, 0.3));
+  // pies con sandalia: suela + pie visible
+  const suela = new THREE.MeshStandardMaterial({ color: 0x8b5a2b });
+  const pies = [-0.11, 0.11].map((x) => parte(new THREE.BoxGeometry(0.13, 0.05, 0.26), suela, x, 0.03, 0.05));
+  const dedos = [-0.11, 0.11].map((x) => parte(new THREE.BoxGeometry(0.11, 0.05, 0.12), piel, x, 0.07, 0.12));
+
+  // prendas (ocultas al inicio)
+  const blanco = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 });
+  const bata = new THREE.Group();
+  const cuerpoBata = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.33, 0.95, 20), blanco);
+  cuerpoBata.position.y = 1.0;
+  const cuello = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.04, 8, 20), blanco);
+  cuello.rotation.x = Math.PI / 2;
+  cuello.position.y = 1.46;
+  const linea = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.9, 0.01), new THREE.MeshBasicMaterial({ color: 0x9aa3ad }));
+  linea.position.set(0, 1.0, 0.33);
+  bata.add(cuerpoBata, cuello, linea);
+  [-0.32, 0.32].forEach((x) => {
+    const manga = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.48, 4, 10), blanco);
+    manga.position.set(x, 1.14, 0);
+    bata.add(manga);
+  });
+  bata.visible = false;
+  g.add(bata);
+
+  const gafas = new THREE.Mesh(
+    new THREE.BoxGeometry(0.34, 0.09, 0.06),
+    new THREE.MeshStandardMaterial({ color: 0x9be7ff, transparent: true, opacity: 0.7, roughness: 0.1 })
+  );
+  gafas.position.set(0, 1.75, 0.18);
+  gafas.visible = false;
+  g.add(gafas);
+
+  g.userData.ponerBata = () => (bata.visible = true);
+  g.userData.ponerGafas = () => (gafas.visible = true);
+  g.userData.ponerGuantes = () => manos.forEach((m) => (m.material = new THREE.MeshStandardMaterial({ color: 0x5b8def, roughness: 0.4 })));
+  g.userData.ponerZapatos = () => {
+    const pantalon = new THREE.MeshStandardMaterial({ color: 0x2f3e57, roughness: 0.8 });
+    pantorrillas.forEach((p) => (p.material = pantalon));
+    const negro = new THREE.MeshStandardMaterial({ color: 0x1d1d1d, roughness: 0.5 });
+    pies.forEach((p) => {
+      p.material = negro;
+      p.scale.set(1, 2.4, 1);
+    });
+    dedos.forEach((d) => (d.visible = false));
+  };
+  return g;
+}
+
+// Perchero con una bata colgada.
+export function crearPerchero() {
+  const g = new THREE.Group();
+  const palo = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.9, 10), madera);
+  palo.position.y = 0.95;
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.04, 20), madera);
+  const gancho = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.015, 6, 12, Math.PI), metal);
+  gancho.position.set(0.08, 1.85, 0);
+  const bata = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.16, 0.3, 1.0, 16),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 })
+  );
+  bata.position.set(0.12, 1.3, 0.12);
+  g.add(palo, base, gancho, bata);
+  g.userData.prenda = bata;
+  return g;
+}
+
+// Caja de guantes con su rotulo.
+export function crearCajaGuantes(texto, color) {
+  const lado = new THREE.MeshStandardMaterial({ color });
+  const frente = new THREE.MeshStandardMaterial({ map: texturaTexto([texto, 'GUANTES'], { fondo: '#' + color.toString(16).padStart(6, '0'), tinta: '#ffffff', tam: 34 }) });
+  const caja = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.24), [lado, lado, lado, lado, frente, lado]);
+  caja.position.y = 0.09;
+  const g = new THREE.Group();
+  g.add(caja);
+  return g;
+}
+
+// Par de calzados: cerrados o sandalias.
+export function crearCalzado(cerrado) {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: cerrado ? 0x1d1d1d : 0x8b5a2b, roughness: 0.6 });
+  [-0.1, 0.1].forEach((x) => {
+    const z = new THREE.Mesh(new THREE.BoxGeometry(0.13, cerrado ? 0.12 : 0.03, 0.28), mat);
+    z.position.set(x, cerrado ? 0.06 : 0.015, 0);
+    g.add(z);
+    if (!cerrado) {
+      const tira = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.012, 6, 12, Math.PI), mat);
+      tira.position.set(x, 0.03, 0.04);
+      g.add(tira);
+    }
+  });
+  return g;
+}
+
+// Cartel de pictogramas SGA (rombos rojos) para la pared.
+export function crearCartelPictogramas() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 384;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 512, 384);
+  ctx.fillStyle = '#10222e';
+  ctx.font = 'bold 34px Helvetica, Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('PICTOGRAMAS SGA', 256, 46);
+  const nombres = ['Corrosivo', 'Inflamable', 'Nocivo', 'Salud', 'Ambiente', 'Comburente'];
+  const simbolos = ['⚗', '🔥', '!', '✱', '🐟', '◯'];
+  nombres.forEach((n, i) => {
+    const x = 90 + (i % 3) * 166;
+    const y = 140 + Math.floor(i / 3) * 140;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#d62828';
+    ctx.lineWidth = 9;
+    ctx.fillRect(-38, -38, 76, 76);
+    ctx.strokeRect(-38, -38, 76, 76);
+    ctx.restore();
+    ctx.fillStyle = '#10222e';
+    ctx.font = 'bold 34px Helvetica, Arial, sans-serif';
+    ctx.fillText(simbolos[i], x, y + 12);
+    ctx.font = '20px Helvetica, Arial, sans-serif';
+    ctx.fillText(n, x, y + 76);
+  });
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  const cartel = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.2), new THREE.MeshBasicMaterial({ map: t }));
+  const g = new THREE.Group();
+  g.add(cartel);
+  return g;
+}
+
+// Lavadero con una piseta de agua desionizada.
+export function crearLavadero() {
+  const g = new THREE.Group();
+  const mueble = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.9, 0.6), new THREE.MeshStandardMaterial({ color: 0xe8ecef }));
+  mueble.position.y = 0.45;
+  const poza = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.05, 0.4), metal);
+  poza.position.y = 0.91;
+  const grifo = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.025, 8, 16, Math.PI), metal);
+  grifo.position.set(0, 1.05, -0.2);
+  g.add(mueble, poza, grifo);
+  // piseta: frasco blando con pico
+  const piseta = new THREE.Group();
+  const cuerpo = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08, 0.09, 0.26, 16),
+    new THREE.MeshStandardMaterial({ color: 0xf4f4f4, transparent: true, opacity: 0.9 })
+  );
+  cuerpo.position.y = 0.13;
+  const tapa = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.06, 12), new THREE.MeshStandardMaterial({ color: 0x1f6feb }));
+  tapa.position.y = 0.29;
+  const pico = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.012, 0.2, 8), new THREE.MeshStandardMaterial({ color: 0x1f6feb }));
+  pico.position.set(0.06, 0.38, 0);
+  pico.rotation.z = -0.9;
+  const rot = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.08), new THREE.MeshBasicMaterial({ map: texturaTexto(['H₂O', 'desionizada'], { tam: 30 }) }));
+  rot.position.set(0, 0.13, 0.091);
+  piseta.add(cuerpo, tapa, pico, rot);
+  piseta.position.set(0.45, 0.93, 0.1);
+  g.add(piseta);
+  g.userData.piseta = piseta;
+  return g;
+}
+
+// Estufa de secado: caja metalica con puerta de vidrio.
+export function crearEstufa() {
+  const g = new THREE.Group();
+  const caja = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.6, 0.55), new THREE.MeshStandardMaterial({ color: 0xd8dde2, metalness: 0.4, roughness: 0.4 }));
+  caja.position.y = 0.3;
+  const puerta = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.4), new THREE.MeshStandardMaterial({ color: 0x223344, transparent: true, opacity: 0.6 }));
+  puerta.position.set(-0.05, 0.3, 0.276);
+  const luz = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff6b35 }));
+  luz.position.set(0.32, 0.45, 0.28);
+  g.add(caja, puerta, luz);
+  return g;
+}
+
+// Linea de fisura (zigzag negro) para un vaso roto.
+export function agregarFisura(vasoObj) {
+  const puntos = [];
+  for (let i = 0; i < 7; i++) puntos.push(new THREE.Vector3((i % 2 ? 0.05 : -0.03) + 0.0, 0.25 + i * 0.09, 0.455));
+  const linea = new THREE.Line(new THREE.BufferGeometry().setFromPoints(puntos), new THREE.LineBasicMaterial({ color: 0x111111 }));
+  vasoObj.add(linea);
+}
+
+// Puerta con marco: userData.abrir(k) la gira de 0 a 90°.
+export function crearPuerta() {
+  const g = new THREE.Group();
+  const marco = new THREE.MeshStandardMaterial({ color: 0x7a8794 });
+  const izq = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.4, 0.15), marco);
+  izq.position.set(-0.65, 1.2, 0);
+  const der = izq.clone();
+  der.position.x = 0.65;
+  const arriba = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.1, 0.15), marco);
+  arriba.position.y = 2.4;
+  const bisagra = new THREE.Group();
+  bisagra.position.set(-0.6, 0, 0);
+  const hoja = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.3, 0.06), new THREE.MeshStandardMaterial({ color: 0x9fb3c8 }));
+  hoja.position.set(0.6, 1.15, 0);
+  const cartel = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.35), new THREE.MeshBasicMaterial({ map: texturaTexto(['LABORATORIO', 'Solo con EPP'], { fondo: '#0e9f8e', tinta: '#ffffff', tam: 30 }) }));
+  cartel.position.set(0.6, 1.7, 0.035);
+  bisagra.add(hoja, cartel);
+  g.add(izq, der, arriba, bisagra);
+  g.userData.abrir = (k) => (bisagra.rotation.y = -k * Math.PI / 2);
   return g;
 }
