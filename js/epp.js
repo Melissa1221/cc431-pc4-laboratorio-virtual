@@ -6,7 +6,7 @@
 // marcada aparece sobre la persona del dibujo (SVG).
 // ============================================================
 const $ = (s) => document.querySelector(s);
-const items = [...document.querySelectorAll('.epp-item')];
+const items = [...document.querySelectorAll('#epp .epp-item')];
 const boton = $('#btn-entrar');
 
 function actualizar() {
@@ -25,3 +25,24 @@ boton.onclick = () => $('#epp').remove();
 // ?entrar en la URL salta la pantalla (para pruebas)
 if (new URLSearchParams(location.search).has('entrar')) $('#epp').remove();
 actualizar();
+
+// ---------- al terminar: lista de cierre ----------
+// lab.js escucha el evento 'practica-terminada' para apagar los equipos.
+const fin = $('#fin');
+const itemsFin = [...document.querySelectorAll('.fin-item')];
+const botonFin = $('#btn-fin');
+function actualizarFin() {
+  const faltan = itemsFin.filter((i) => !i.classList.contains('hecho')).length;
+  botonFin.disabled = faltan > 0;
+  botonFin.textContent = faltan > 0 ? `Faltan ${faltan}` : 'Terminar práctica';
+}
+itemsFin.forEach((i) => (i.onclick = () => (i.classList.toggle('hecho'), actualizarFin())));
+$('#btn-terminar').onclick = () => {
+  itemsFin.forEach((i) => i.classList.remove('hecho'));
+  actualizarFin();
+  fin.hidden = false;
+};
+botonFin.onclick = () => {
+  fin.hidden = true;
+  dispatchEvent(new Event('practica-terminada'));
+};

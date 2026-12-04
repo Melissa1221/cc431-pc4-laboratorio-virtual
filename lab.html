@@ -44,6 +44,7 @@
       <div class="fila">
         <button id="btn-vaciar" class="boton">Vaciar vaso</button>
         <button id="btn-recorrido" class="boton primario">Recorrido guiado</button>
+        <button id="btn-terminar" class="boton">Terminar práctica</button>
         <div id="controles-recorrido" class="fila" hidden>
           <button id="btn-siguiente" class="boton primario">Siguiente →</button>
           <button id="btn-salir" class="boton">Salir</button>
@@ -86,10 +87,29 @@
           <button class="epp-item">Ácidos concentrados y amoníaco: siempre en la campana de extracción</button>
           <button class="epp-item">Revisar que el material de vidrio no tenga fisuras</button>
           <button class="epp-item">Tener cuaderno, toalla y marcador para rotular</button>
+          <p class="epp-grupo">El material</p>
+          <button class="epp-item">Lavar el material y enjuagarlo con agua desionizada</button>
+          <button class="epp-item">Secar en estufa solo lo no volumétrico (vasos, matraz, lunas de reloj, baguetas); probetas y pipetas, con la toalla</button>
           <button id="btn-entrar" class="boton primario" disabled>Marca todo para entrar</button>
         </div>
       </div>
     </div>
+    <!-- Al terminar la practica -->
+    <div id="fin" class="epp" hidden>
+      <div class="epp-caja">
+        <div class="epp-lista">
+          <p class="info-etiqueta">Al terminar</p>
+          <h1>Cerrar la práctica</h1>
+          <button class="fin-item epp-item">Residuos a su bidón rotulado (orgánicos, inorgánicos, ácidos, cianuros), nunca al lavadero</button>
+          <button class="fin-item epp-item">Nunca juntar ácidos con cianuros: liberan gases tóxicos</button>
+          <button class="fin-item epp-item">Lavar el material y enjuagarlo con agua desionizada</button>
+          <button class="fin-item epp-item">Rotular y guardar los reactivos; los fotosensibles, envueltos en aluminio</button>
+          <button class="fin-item epp-item">Apagar el mechero y desconectar los equipos (balanza, pH-metro)</button>
+          <button id="btn-fin" class="boton primario" disabled>Marca todo para terminar</button>
+        </div>
+      </div>
+    </div>
+
     <script type="module" src="js/epp.js"></script>
     <script type="module" src="js/lab.js"></script>
   </body>
