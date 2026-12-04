@@ -16,6 +16,7 @@ export const REACTIVOS = {
     tipo: 'liquido',
     medida: { volumen: 50, molaridad: 0.833, masaMolar: 60.05, nota: '5 % m/v' },
     peligro: 'Sin pictograma a 5 %',
+    rotulo: '5 %', // concentracion que va en la etiqueta del frasco
     info: 'Ácido acético diluido (≈5 %). Es un ácido débil.',
   },
   bicarbonato: {
@@ -25,6 +26,7 @@ export const REACTIVOS = {
     tipo: 'polvo',
     medida: { masa: 2.0, masaMolar: 84.01 },
     peligro: 'Sin pictograma',
+    rotulo: 'sólido', // concentracion que va en la etiqueta del frasco
     info: 'Sal básica. Con un ácido libera dióxido de carbono.',
   },
   peroxido: {
@@ -34,6 +36,7 @@ export const REACTIVOS = {
     tipo: 'liquido',
     medida: { volumen: 50, molaridad: 0.882, masaMolar: 34.01, nota: '3 % m/v' },
     peligro: 'Sin pictograma a 3 % (concentrada: corrosivo y comburente)',
+    rotulo: '3 %', // concentracion que va en la etiqueta del frasco
     info: 'Peróxido de hidrógeno. Se descompone en agua y oxígeno.',
   },
   yoduro: {
@@ -43,6 +46,7 @@ export const REACTIVOS = {
     tipo: 'liquido',
     medida: { volumen: 5, molaridad: 2.0, masaMolar: 166.0 },
     peligro: 'Sin pictograma',
+    rotulo: '2 M', // concentracion que va en la etiqueta del frasco
     info: 'Catalizador: acelera la descomposición del agua oxigenada.',
   },
   soda: {
@@ -50,8 +54,9 @@ export const REACTIVOS = {
     formula: 'NaOH',
     color: 0xeef6ff,
     tipo: 'liquido',
-    medida: { volumen: 50, molaridad: 0.5, masaMolar: 40.0 },
+    medida: { volumen: 50, molaridad: 1.0, masaMolar: 40.0 },
     peligro: 'SGA05 Corrosivo: guantes de nitrilo y gafas',
+    rotulo: '1 M', // concentracion que va en la etiqueta del frasco
     info: 'Base fuerte (soda cáustica). Corrosiva: siempre con guantes.',
   },
   fenolftaleina: {
@@ -61,6 +66,7 @@ export const REACTIVOS = {
     tipo: 'liquido',
     medida: { volumen: 0.15, nota: '3 gotas al 1 %' },
     peligro: 'SGA02 Inflamable (en etanol) · SGA08 Peligro para la salud',
+    rotulo: '1 %', // concentracion que va en la etiqueta del frasco
     info: 'Indicador de pH: incolora en ácido, fucsia en base (pH > 8,2).',
   },
   sulfato: {
@@ -70,6 +76,7 @@ export const REACTIVOS = {
     tipo: 'liquido',
     medida: { volumen: 50, molaridad: 0.1, masaMolar: 159.6 },
     peligro: 'SGA07 Nocivo · SGA09 Peligro para el medio ambiente',
+    rotulo: '0,1 M', // concentracion que va en la etiqueta del frasco
     info: 'Sal de cobre de color celeste.',
   },
   amoniaco: {
@@ -79,6 +86,7 @@ export const REACTIVOS = {
     tipo: 'liquido',
     medida: { volumen: 20, molaridad: 2.0, masaMolar: 17.03 },
     peligro: 'SGA07 Irritante: trabajar en campana de extracción',
+    rotulo: '2 M', // concentracion que va en la etiqueta del frasco
     info: 'Base débil. Forma complejos con iones metálicos.',
   },
   hierro: {
@@ -89,6 +97,7 @@ export const REACTIVOS = {
     objeto: 'clavo', // no va en la repisa: es un clavo sobre la mesa
     medida: { masa: 2.0, masaMolar: 55.85 },
     peligro: 'Sin pictograma',
+    rotulo: 'sólido', // concentracion que va en la etiqueta del frasco
     info: 'Un clavo común. El hierro es más activo que el cobre: le cede sus electrones.',
   },
 };
@@ -119,6 +128,7 @@ export const REACCIONES = [
     catalizador: 'yoduro',
     producto: { formula: 'O₂', coef: 1, masaMolar: 32.0, gas: true },
     entalpia: -196.4, // kJ por cada vuelta de la ecuacion (2 mol de H2O2)
+    perdida: 0.2, // la espuma y el vidrio se llevan ~20 % del calor
     titulo: 'Pasta de dientes de elefante',
     ecuacion: '2 H₂O₂ —(KI)→ 2 H₂O + O₂↑    ΔH = −196,4 kJ',
     efecto: 'espuma',
@@ -271,6 +281,11 @@ export function calcular(reaccion, temperatura = 22) {
     dT = q / (vTotal * 4.18);
     lineas.push(`q = ${num(vueltas, 4)} × ${num(-reaccion.entalpia, 1)} kJ = ${num(q / 1000)} kJ`);
     lineas.push(`ΔT = q / (m·c) = ${num(q, 0)} J / (${num(vTotal, 0)} g × 4,18) = ${num(dT, 1)} °C (máx. teórico)`);
+    if (reaccion.perdida) {
+      // en la practica parte del calor se escapa: el termometro marca menos
+      dT *= 1 - reaccion.perdida;
+      lineas.push(`Real ≈ ${num(temperatura + dT, 0)} °C: la espuma y el vidrio se llevan ~${reaccion.perdida * 100} % del calor`);
+    }
   }
   return { lineas, dT };
 }
