@@ -15,6 +15,7 @@ export const REACTIVOS = {
     color: 0xf2e6b6,
     tipo: 'liquido',
     medida: { volumen: 50, molaridad: 0.833, masaMolar: 60.05, nota: '5 % m/v' },
+    peligro: 'Sin pictograma a 5 %',
     info: 'Ácido acético diluido (≈5 %). Es un ácido débil.',
   },
   bicarbonato: {
@@ -23,6 +24,7 @@ export const REACTIVOS = {
     color: 0xffffff,
     tipo: 'polvo',
     medida: { masa: 2.0, masaMolar: 84.01 },
+    peligro: 'Sin pictograma',
     info: 'Sal básica. Con un ácido libera dióxido de carbono.',
   },
   peroxido: {
@@ -31,6 +33,7 @@ export const REACTIVOS = {
     color: 0xd9f2ff,
     tipo: 'liquido',
     medida: { volumen: 50, molaridad: 0.882, masaMolar: 34.01, nota: '3 % m/v' },
+    peligro: 'Sin pictograma a 3 % (concentrada: corrosivo y comburente)',
     info: 'Peróxido de hidrógeno. Se descompone en agua y oxígeno.',
   },
   yoduro: {
@@ -39,6 +42,7 @@ export const REACTIVOS = {
     color: 0xffd27a,
     tipo: 'liquido',
     medida: { volumen: 5, molaridad: 2.0, masaMolar: 166.0 },
+    peligro: 'Sin pictograma',
     info: 'Catalizador: acelera la descomposición del agua oxigenada.',
   },
   soda: {
@@ -47,6 +51,7 @@ export const REACTIVOS = {
     color: 0xeef6ff,
     tipo: 'liquido',
     medida: { volumen: 50, molaridad: 0.5, masaMolar: 40.0 },
+    peligro: 'SGA05 Corrosivo: guantes de nitrilo y gafas',
     info: 'Base fuerte (soda cáustica). Corrosiva: siempre con guantes.',
   },
   fenolftaleina: {
@@ -55,6 +60,7 @@ export const REACTIVOS = {
     color: 0xf7f7f7,
     tipo: 'liquido',
     medida: { volumen: 0.15, nota: '3 gotas al 1 %' },
+    peligro: 'SGA02 Inflamable (en etanol) · SGA08 Peligro para la salud',
     info: 'Indicador de pH: incolora en ácido, fucsia en base (pH > 8,2).',
   },
   sulfato: {
@@ -62,7 +68,8 @@ export const REACTIVOS = {
     formula: 'CuSO₄',
     color: 0x4aa8e8,
     tipo: 'liquido',
-    medida: { volumen: 20, molaridad: 0.1, masaMolar: 159.6 },
+    medida: { volumen: 50, molaridad: 0.1, masaMolar: 159.6 },
+    peligro: 'SGA07 Nocivo · SGA09 Peligro para el medio ambiente',
     info: 'Sal de cobre de color celeste.',
   },
   amoniaco: {
@@ -70,8 +77,19 @@ export const REACTIVOS = {
     formula: 'NH₃',
     color: 0xf0f7f0,
     tipo: 'liquido',
-    medida: { volumen: 10, molaridad: 2.0, masaMolar: 17.03 },
+    medida: { volumen: 20, molaridad: 2.0, masaMolar: 17.03 },
+    peligro: 'SGA07 Irritante: trabajar en campana de extracción',
     info: 'Base débil. Forma complejos con iones metálicos.',
+  },
+  hierro: {
+    nombre: 'Clavo de hierro',
+    formula: 'Fe',
+    color: 0x7d848c,
+    tipo: 'solido',
+    objeto: 'clavo', // no va en la repisa: es un clavo sobre la mesa
+    medida: { masa: 2.0, masaMolar: 55.85 },
+    peligro: 'Sin pictograma',
+    info: 'Un clavo común. El hierro es más activo que el cobre: le cede sus electrones.',
   },
 };
 
@@ -81,6 +99,8 @@ export const REACTIVOS = {
 //   espuma    -> el contenido crece y desborda el recipiente
 //   color     -> el liquido cambia al color "colorFinal"
 //   calor     -> sube la temperatura (el termometro lo muestra)
+//   deposito  -> el clavo se cubre de cobre y la solucion pierde el azul
+//   precipitado -> aparecen solidos que caen al fondo del vaso
 export const REACCIONES = [
   {
     reactivos: ['vinagre', 'bicarbonato'],
@@ -98,12 +118,13 @@ export const REACCIONES = [
     coef: { peroxido: 2 },
     catalizador: 'yoduro',
     producto: { formula: 'O₂', coef: 1, masaMolar: 32.0, gas: true },
+    entalpia: -196.4, // kJ por cada vuelta de la ecuacion (2 mol de H2O2)
     titulo: 'Pasta de dientes de elefante',
-    ecuacion: '2 H₂O₂ —(KI)→ 2 H₂O + O₂↑',
+    ecuacion: '2 H₂O₂ —(KI)→ 2 H₂O + O₂↑    ΔH = −196,4 kJ',
     efecto: 'espuma',
     colorFinal: 0xffe9a8,
     explicacion:
-      'El yoduro de potasio es un catalizador: acelera la descomposición del agua oxigenada. El oxígeno forma mucha espuma muy rápido.',
+      'El yoduro de potasio es un catalizador: acelera la descomposición del agua oxigenada. El oxígeno forma mucha espuma muy rápido y la reacción libera calor.',
   },
   {
     reactivos: ['soda', 'fenolftaleina'],
@@ -131,13 +152,35 @@ export const REACCIONES = [
     reactivos: ['vinagre', 'soda'],
     coef: { vinagre: 1, soda: 1 },
     producto: { formula: 'H₂O', coef: 1, masaMolar: 18.02 },
-    entalpia: -55.9, // kJ por mol de agua formada (ácido débil + base fuerte)
+    entalpia: -55.9, // kJ por vuelta = por mol de agua formada (ácido débil + base fuerte)
     titulo: 'Neutralización',
-    ecuacion: 'CH₃COOH + NaOH → CH₃COONa + H₂O    ΔH ≈ −55,9 kJ/mol',
+    ecuacion: 'CH₃COOH + NaOH → CH₃COONa + H₂O    ΔH ≈ −55,9 kJ',
     efecto: 'calor',
     colorFinal: 0xf4f0e6,
     explicacion:
       'Un ácido y una base se neutralizan: forman sal y agua y liberan calor. No se ve, pero el termómetro sube unos grados.',
+  },
+  {
+    reactivos: ['sulfato', 'hierro'], // primero la solucion, luego se mete el clavo
+    coef: { hierro: 1, sulfato: 1 },
+    producto: { formula: 'Cu', coef: 1, masaMolar: 63.55 },
+    titulo: 'Clavo de cobre (redox)',
+    ecuacion: 'Fe(s) + CuSO₄(ac) → FeSO₄(ac) + Cu(s)',
+    efecto: 'deposito',
+    colorFinal: 0xa9d3b4,
+    explicacion:
+      'Redox: el hierro se oxida (Fe → Fe²⁺ + 2e⁻) y el ion cobre se reduce (Cu²⁺ + 2e⁻ → Cu). El cobre se deposita como una capa anaranjada sobre el clavo y la solución pierde el azul.',
+  },
+  {
+    reactivos: ['sulfato', 'soda'],
+    coef: { sulfato: 1, soda: 2 },
+    producto: { formula: 'Cu(OH)₂', coef: 1, masaMolar: 97.56 },
+    titulo: 'Precipitado de cobre',
+    ecuacion: 'CuSO₄ + 2 NaOH → Cu(OH)₂↓ + Na₂SO₄',
+    efecto: 'precipitado',
+    colorFinal: 0xcfe6f7,
+    explicacion:
+      'Reacción de precipitación: el hidróxido de cobre(II) no se disuelve en agua y aparece como pequeños sólidos celestes que caen al fondo.',
   },
 ];
 
@@ -222,11 +265,12 @@ export function calcular(reaccion, temperatura = 22) {
     lineas.push(`V(${p.formula}) = nRT/P = ${num(litros * 1000, 0)} mL a ${num(temperatura, 0)} °C y 1 atm`);
   }
   if (reaccion.entalpia) {
-    // q = n·|ΔH|;  ΔT = q / (m·c), con m ≈ 1 g/mL y c = 4,18 J/(g·°C)
-    const q = nP * -reaccion.entalpia * 1000;
+    // q = (vueltas de la ecuacion)·|ΔH|;  ΔT = q / (m·c),
+    // con m ≈ 1 g/mL y c = 4,18 J/(g·°C). Es el maximo teorico (sin perdidas).
+    const q = vueltas * -reaccion.entalpia * 1000;
     dT = q / (vTotal * 4.18);
-    lineas.push(`q = ${num(nP, 4)} mol × 55,9 kJ/mol = ${num(q / 1000)} kJ`);
-    lineas.push(`ΔT = q / (m·c) = ${num(q, 0)} J / (${num(vTotal, 0)} g × 4,18) = ${num(dT, 1)} °C`);
+    lineas.push(`q = ${num(vueltas, 4)} × ${num(-reaccion.entalpia, 1)} kJ = ${num(q / 1000)} kJ`);
+    lineas.push(`ΔT = q / (m·c) = ${num(q, 0)} J / (${num(vTotal, 0)} g × 4,18) = ${num(dT, 1)} °C (máx. teórico)`);
   }
   return { lineas, dT };
 }
@@ -248,7 +292,7 @@ export function buscarReaccion(a, b) {
 export const INSTRUMENTOS = {
   vaso: {
     nombre: 'Vaso de precipitado',
-    uso: 'Mezclar, calentar y medir volúmenes aproximados. Aquí ocurren las reacciones.',
+    uso: 'Mezclar, calentar y medir volúmenes aproximados. No es volumétrico: se puede secar en la estufa. Siempre rotulado con lo que contiene.',
   },
   matraz: {
     nombre: 'Matraz Erlenmeyer',
@@ -256,7 +300,7 @@ export const INSTRUMENTOS = {
   },
   probeta: {
     nombre: 'Probeta graduada',
-    uso: 'Medir volúmenes de líquidos con más precisión que un vaso.',
+    uso: 'Medir volúmenes con más precisión que un vaso. Es volumétrica: nunca se seca en la estufa, el calor la descalibra. Se seca con la toalla.',
   },
   tubos: {
     nombre: 'Gradilla con tubos de ensayo',
@@ -268,7 +312,7 @@ export const INSTRUMENTOS = {
   },
   balanza: {
     nombre: 'Balanza analítica',
-    uso: 'Pesar sólidos con precisión de miligramos.',
+    uso: 'Pesar sólidos con precisión de miligramos. Antes de pesar: nivelarla y tararla (poner en cero con el recipiente encima).',
   },
   termometro: {
     nombre: 'Termómetro',
@@ -277,5 +321,17 @@ export const INSTRUMENTOS = {
   gafas: {
     nombre: 'Gafas de seguridad',
     uso: 'Protegen los ojos de salpicaduras. Son obligatorias en el laboratorio.',
+  },
+  extintor: {
+    nombre: 'Extintor',
+    uso: 'Ubícalo al entrar, junto con el lavaojos y el botiquín: en una emergencia no hay tiempo de buscarlos.',
+  },
+  botiquin: {
+    nombre: 'Botiquín y lavaojos',
+    uso: 'Si cae un reactivo en los ojos: lavaojos al menos 15 minutos y avisar al profesor.',
+  },
+  residuos: {
+    nombre: 'Bidones de residuos',
+    uso: 'Nada se bota al lavadero. Cada residuo va a su bidón rotulado: orgánicos, inorgánicos, ácidos, cianuros. Ácidos y cianuros nunca juntos: liberan gases tóxicos.',
   },
 };
