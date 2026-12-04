@@ -16,8 +16,9 @@
 // ============================================================
 import * as THREE from 'three';
 import { MindARThree } from 'mindar-image-three';
-import { REACTIVOS, REACCIONES, buscarReaccion } from './quimica.js';
-import { crearFrasco, crearVaso } from './objetos.js';
+import { REACTIVOS, REACCIONES, describirMedida } from './quimica.js';
+import { crearFrasco, crearVaso, crearClavo } from './objetos.js';
+import { TransicionColor } from './efectos.js';
 import { Mezcla } from './mezcla.js';
 import { usarVideoComoCamara } from './camara-prueba.js';
 
@@ -26,7 +27,7 @@ if (videoPrueba) usarVideoComoCamara(videoPrueba);
 
 // El orden DEBE ser el mismo con el que se compilo tarjetas.mind
 // (ver herramientas/generar_tarjetas.py): el indice 0 es la tarjeta 1.
-const ORDEN = ['vinagre', 'bicarbonato', 'peroxido', 'yoduro', 'soda', 'fenolftaleina'];
+const ORDEN = ['vinagre', 'bicarbonato', 'peroxido', 'yoduro', 'soda', 'fenolftaleina', 'sulfato', 'amoniaco', 'hierro'];
 
 // Distancia maxima entre los centros de dos tarjetas para que "se mezclen".
 // MindAR mide en unidades donde el ancho de la tarjeta vale 1.
@@ -46,7 +47,10 @@ function etiqueta3D(texto, fondo) {
   ctx.roundRect(4, 4, 504, 120, 60);
   ctx.fill();
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 64px Helvetica, Arial, sans-serif';
+  // achicar la letra hasta que el texto entre en el canvas
+  let tam = 64;
+  do ctx.font = `bold ${tam}px Helvetica, Arial, sans-serif`;
+  while (ctx.measureText(texto).width > 470 && (tam -= 4) > 20);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(texto, 256, 68);
@@ -82,14 +86,24 @@ async function iniciar() {
     // La tarjeta es el plano XY del anchor y el eje Z sale hacia la camara.
     // El frasco esta modelado "de pie" en Y: se gira 90° en X para que
     // salga de la tarjeta hacia el usuario.
-    const frasco = crearFrasco(r.color);
-    frasco.rotation.x = Math.PI / 2;
-    frasco.scale.setScalar(0.55);
-    frasco.position.set(0, 0.12, 0);
+    let frasco;
+    if (r.objeto === 'clavo') {
+      // el hierro es un clavo acostado sobre la tarjeta
+      frasco = crearClavo();
+      frasco.rotation.x = Math.PI / 2;
+      frasco.scale.setScalar(1.2);
+      frasco.position.set(0, 0.12, 0);
+    } else {
+      // fotosensibles: frasco ambar, como en el laboratorio
+      frasco = crearFrasco(r.color, { ambar: r.fotosensible });
+      frasco.rotation.x = Math.PI / 2;
+      frasco.scale.setScalar(0.55);
+      frasco.position.set(0, 0.12, 0);
+    }
     frasco.userData.clave = clave;
     anchor.group.add(frasco);
 
-    const texto = etiqueta3D(r.formula, '#10222e');
+    const texto = etiqueta3D(`${r.formula} · ${r.rotulo}`, '#10222e'); // con su concentracion
     texto.position.set(0, -0.3, 0.05); // sobre la franja del nombre
     anchor.group.add(texto);
 
@@ -107,7 +121,17 @@ async function iniciar() {
   vaso.rotation.x = Math.PI / 2;
   vaso.scale.setScalar(0.6);
   vaso.visible = false;
-  const mezcla = new Mezcla(vaso, alEvento);
+  // redox: el clavo de la tarjeta se cubre de cobre
+  const clavoAR = tarjetas.find((t) => t.clave === 'hierro').frasco;
+  const colorClavo = new TransicionColor(clavoAR.userData.material);
+  const clavoGris = () => {
+    colorClavo.t = 1;
+    clavoAR.userData.material.color.setHex(REACTIVOS.hierro.color);
+  };
+  const mezcla = new Mezcla(vaso, (ev) => {
+    if (ev.tipo === 'reaccion' && ev.reaccion.efecto === 'deposito') colorClavo.ir(0xd08a62, 6);
+    alEvento(ev);
+  });
   let parActual = ''; // "vinagre+bicarbonato", para no repetir la reaccion
 
   // ---------- 4. raycast: tocar un frasco ----------
@@ -157,6 +181,8 @@ async function iniciar() {
         pedir('¡Mezclando! Separa las tarjetas para probar otra');
         const par = [a.clave, b.clave].sort().join('+');
         if (par !== parActual) {
+          // si el par anterior era el redox, el clavo vuelve a ser gris
+          clavoGris();
           parActual = par;
           // el vaso pasa a ser hijo del anchor A
           a.anchor.group.add(vaso);
@@ -190,6 +216,7 @@ async function iniciar() {
       f.rotation.y = s * Math.PI * 2; // una vuelta completa durante el salto
     }
     mezcla.actualizar(dt);
+    colorClavo.actualizar(dt);
     renderer.render(scene, camera);
   });
 }
@@ -205,7 +232,8 @@ function pintar(etiqueta, titulo, texto, clase = '') {
 }
 
 function mostrarReactivo(r) {
-  pintar(r.formula, r.nombre, r.info);
+  const clave = Object.keys(REACTIVOS).find((k) => REACTIVOS[k] === r);
+  pintar(`${r.formula} · ${r.rotulo}`, r.nombre, `${r.info}\n${describirMedida(clave)}\nPictograma: ${r.peligro}`);
 }
 
 let ultimoPedido = '';
@@ -222,9 +250,8 @@ function alEvento(ev) {
     const r = ev.reaccion;
     descubiertas.add(r.titulo);
     $('marcador').textContent = `${descubiertas.size} / ${totalAR} reacciones`;
-    // en AR hay poco espacio: ecuacion + las dos ultimas lineas del calculo
-    const calculo = ev.calculo.lineas.slice(-2).join(' · ');
-    pintar('¡Reacción!', r.titulo, `${r.ecuacion} — ${calculo}`, 'reaccion');
+    // el mismo calculo que en el laboratorio 3D
+    pintar('¡Reacción!', r.titulo, `${r.ecuacion}\n${r.explicacion}\n\n${ev.calculo.lineas.join('\n')}`, 'reaccion');
     if (navigator.vibrate) navigator.vibrate(120);
   }
 }

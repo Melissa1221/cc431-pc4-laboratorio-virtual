@@ -141,3 +141,4 @@ button { font: inherit; cursor: pointer; }
 .etiqueta-frasco { white-space: pre-line; text-align: center; line-height: 1.25; }
 .etiqueta-visor { background: #102a10; color: #6cff8e; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; padding: 2px 6px; border-radius: 4px; }
 .etiqueta-visor:empty { display: none; }
+#hud-texto { white-space: pre-line; max-height: 34vh; overflow-y: auto; }

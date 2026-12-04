@@ -29,6 +29,7 @@ actualizar();
 // ---------- al terminar: lista de cierre ----------
 // lab.js escucha el evento 'practica-terminada' para apagar los equipos.
 const fin = $('#fin');
+if (fin) {
 const itemsFin = [...document.querySelectorAll('.fin-item')];
 const botonFin = $('#btn-fin');
 function actualizarFin() {
@@ -46,3 +47,4 @@ botonFin.onclick = () => {
   fin.hidden = true;
   dispatchEvent(new Event('practica-terminada'));
 };
+}
