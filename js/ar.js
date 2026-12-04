@@ -270,8 +270,18 @@ $('marcador').textContent = `0 / ${totalAR} reacciones`;
 if (sessionStorage.getItem('vestuario') === 'listo' || new URLSearchParams(location.search).has('entrar')) {
   $('falta-vestuario').hidden = true;
   $('btn-vestuario').hidden = true;
+  $('btn-saltar').hidden = true;
   $('btn-iniciar').hidden = false;
 }
+
+// para probar o grabar la demo sin pasar por el vestuario
+$('btn-saltar').onclick = () => {
+  sessionStorage.setItem('vestuario', 'listo');
+  $('falta-vestuario').hidden = true;
+  $('btn-vestuario').hidden = true;
+  $('btn-saltar').hidden = true;
+  $('btn-iniciar').hidden = false;
+};
 
 $('btn-iniciar').onclick = () => {
   $('btn-iniciar').textContent = 'Abriendo cámara…';
