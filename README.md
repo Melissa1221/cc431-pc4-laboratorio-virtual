@@ -49,4 +49,13 @@ Para probar el AR sin cámara: `ar.html?prueba=prueba/mock-camara.mp4`.
 
 ## Revisión de una química
 
-Una estudiante de química probó el laboratorio. Con sus pautas se agregaron: la pantalla de EPP y normas antes de entrar; los equipos de seguridad (extintor, botiquín con lavaojos y bidones de residuos); el rótulo del vaso; los pictogramas de cada reactivo; las reacciones redox y de precipitación con cobre, y el calor de la pasta de dientes de elefante. Cada experimento muestra las cantidades (volumen o masa, y moles) y el cálculo teórico: reactivo limitante, producto formado, volumen de gas, pH o ΔT.
+Una estudiante de química probó el laboratorio (y el modo AR en su celular). Con sus pautas se agregaron: la pantalla de EPP y normas antes de entrar; los equipos de seguridad (extintor, botiquín con lavaojos y bidones de residuos); el rótulo del vaso; los pictogramas de cada reactivo; las reacciones redox y de precipitación con cobre, y el calor de la pasta de dientes de elefante. Cada experimento muestra las cantidades (volumen o masa, y moles) y el cálculo teórico: reactivo limitante, producto formado, volumen de gas, pH o ΔT.
+
+Después se sumó todo lo demás que indicó:
+
+- **Trasvase:** los líquidos pasan del frasco a la probeta (se mide el volumen) y de ahí al vaso; nunca se mete una pipeta al frasco original. Los sólidos se pesan en una luna de reloj sobre la balanza nivelada y tarada.
+- **Fotosensibles** (agua oxigenada, yoduro de potasio): frasco ámbar que se envuelve en papel aluminio después de usarlo.
+- **pH-metro:** se calibra con buffers de pH 7, 4 y 10 antes de medir; calcula el pH del vaso (ácido débil, base débil o fuerte, buffer).
+- **Material:** lavado con enjuague de agua desionizada; en la estufa solo lo no volumétrico.
+- **Terminar práctica:** residuos a su bidón, lavar, guardar y desconectar los equipos.
+- **Modo AR igual al laboratorio:** 9 tarjetas (se sumaron sulfato de cobre, amoníaco y clavo de hierro), pantalla de EPP, concentraciones, pictogramas y el mismo cálculo teórico. Las tarjetas 1 a 6 no cambiaron.
