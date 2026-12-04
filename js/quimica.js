@@ -72,7 +72,7 @@ export const REACTIVOS = {
   sulfato: {
     nombre: 'Sulfato de cobre',
     formula: 'CuSO₄',
-    color: 0x4aa8e8,
+    color: 0x2a6fe0,
     tipo: 'liquido',
     medida: { volumen: 50, molaridad: 0.1, masaMolar: 159.6 },
     peligro: 'SGA07 Nocivo · SGA09 Peligro para el medio ambiente',
@@ -177,9 +177,9 @@ export const REACCIONES = [
     titulo: 'Clavo de cobre (redox)',
     ecuacion: 'Fe(s) + CuSO₄(ac) → FeSO₄(ac) + Cu(s)',
     efecto: 'deposito',
-    colorFinal: 0xa9d3b4,
+    colorFinal: 0x4f93d8, // en pocos minutos sigue azul, apenas se aclara (el verde del Fe²⁺ tarda horas)
     explicacion:
-      'Redox: el hierro se oxida (Fe → Fe²⁺ + 2e⁻) y el ion cobre se reduce (Cu²⁺ + 2e⁻ → Cu). El cobre se deposita como una capa anaranjada sobre el clavo y la solución pierde el azul.',
+      'Redox: el hierro se oxida (Fe → Fe²⁺ + 2e⁻) y el ion cobre se reduce (Cu²⁺ + 2e⁻ → Cu). La parte sumergida del clavo se cubre de cobre rosado-anaranjado; con horas, la solución pasa de azul a verde.',
   },
   {
     reactivos: ['sulfato', 'soda'],
@@ -188,9 +188,9 @@ export const REACCIONES = [
     titulo: 'Precipitado de cobre',
     ecuacion: 'CuSO₄ + 2 NaOH → Cu(OH)₂↓ + Na₂SO₄',
     efecto: 'precipitado',
-    colorFinal: 0xcfe6f7,
+    colorFinal: 0x7cc4ef,
     explicacion:
-      'Reacción de precipitación: el hidróxido de cobre(II) no se disuelve en agua y aparece como pequeños sólidos celestes que caen al fondo.',
+      'Reacción de precipitación: el hidróxido de cobre(II) no se disuelve en agua; aparece como grumos gelatinosos azules que caen al fondo.',
   },
 ];
 

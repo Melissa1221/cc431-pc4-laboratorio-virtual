@@ -158,11 +158,12 @@ export class TransicionColor {
 // donde se queda formando una capa.
 // ------------------------------------------------------------
 export class Precipitado {
-  constructor(cantidad = 260, radio = 0.38, color = 0x4f9fe0) {
+  constructor(cantidad = 170, radio = 0.36, color = 0x0b3fa8) {
     this.cantidad = cantidad;
     this.radio = radio;
-    const geo = new THREE.IcosahedronGeometry(1, 0); // granos con caras, no esferas lisas
-    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.8 });
+    const geo = new THREE.IcosahedronGeometry(1, 1); // grumos redondeados e irregulares
+    // gelatinoso: brillante (opaco: si fuera transparente el liquido lo taparia)
+    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.25 });
     this.objeto = new THREE.InstancedMesh(geo, mat, cantidad);
     this.objeto.visible = false;
     this.granos = [];
@@ -180,9 +181,9 @@ export class Precipitado {
         z: Math.sin(ang) * r,
         y: Math.random() * alturaLiquido,
         piso: 0.03 + Math.random() * 0.05, // la capa del fondo no es plana
-        vel: 0.05 + Math.random() * 0.12,
+        vel: 0.04 + Math.random() * 0.08, // caen despacio
         nace: Math.random() * 2.5, // aparecen de a pocos
-        tam: 0.012 + Math.random() * 0.018,
+        tam: 0.02 + Math.random() * 0.035,
       });
     }
     this.t = 0;
@@ -202,7 +203,8 @@ export class Precipitado {
       const vivo = this.t > g.nace;
       if (vivo) g.y = Math.max(g.piso, g.y - g.vel * dt);
       this.aux.position.set(g.x, g.y, g.z);
-      this.aux.scale.setScalar(vivo ? g.tam : 0);
+      // grumos aplastados, no esferas perfectas
+      this.aux.scale.set(vivo ? g.tam * 1.4 : 0, vivo ? g.tam * 0.8 : 0, vivo ? g.tam : 0);
       this.aux.rotation.set(i, i * 2, 0);
       this.aux.updateMatrix();
       this.objeto.setMatrixAt(i, this.aux.matrix);
