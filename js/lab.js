@@ -57,6 +57,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
+renderer.localClippingEnabled = true; // planos de corte por material (clavo sumergido)
 document.getElementById('escena').appendChild(renderer.domElement);
 
 // Segundo renderer, de HTML: pone etiquetas de texto sobre objetos 3D.
@@ -293,14 +294,53 @@ clavo.add(eClavo);
 escena.add(clavo);
 clicables.push(clavo);
 frascos.hierro = clavo;
-const colorClavo = new TransicionColor(clavo.userData.material);
+// Solo la parte SUMERGIDA del clavo se cubre de cobre. Se usan dos copias del
+// clavo con PLANOS DE CORTE (clipping planes) a la altura del liquido:
+//   - la copia de cobre se dibuja solo por debajo del nivel (y <= h)
+//   - el clavo gris original, solo por encima (y >= h)
+// Un Plane(normal, constante) deja los puntos donde normal·p + constante >= 0.
+const planoDebajo = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+const planoEncima = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+// el cobre: poco metalico (sin mapa de entorno, un metal muy reflectivo se ve
+// oscuro) y con algo de brillo propio para que se note a traves del azul
+const matCobre = new THREE.MeshStandardMaterial({ metalness: 0.25, roughness: 0.45, emissive: 0x000000 });
+matCobre.clippingPlanes = [planoDebajo];
+const clavoCobre = clavo.userData.clavo.clone(true);
+clavoCobre.traverse((h) => h.isMesh && (h.material = matCobre));
+clavoCobre.visible = false;
+clavo.add(clavoCobre);
+const colorClavo = new TransicionColor(matCobre);
+
+// altura (en el mundo) de la superficie del liquido del vaso
+function ponerNivelCorte() {
+  const liq = vaso.userData.liquido;
+  const h = vaso.position.y + (liq.position.y + liq.scale.y) * vaso.scale.y;
+  planoDebajo.constant = h;
+  planoEncima.constant = -h;
+}
+
+function cobrizar() {
+  matCobre.color.setHex(REACTIVOS.hierro.color);
+  clavoCobre.visible = true;
+  clavo.userData.material.clippingPlanes = [planoEncima];
+  colorClavo.ir(0xff8a55, 5); // cobre: rosado-anaranjado (como en el video de referencia)
+  brilloCobre = 0;
+}
+
+let brilloCobre = 1;
+function actualizarCobre(dt) {
+  // el brillo propio crece junto con el color
+  brilloCobre = Math.min(1, brilloCobre + dt / 5);
+  matCobre.emissive.setRGB(0.35 * brilloCobre, 0.12 * brilloCobre, 0.05 * brilloCobre);
+}
 
 function devolverClavo() {
   if (!clavo.userData.dentro) return;
   clavo.userData.dentro = false;
   clavo.position.copy(clavo.userData.casa);
   clavo.rotation.set(0, 0, 0);
-  clavo.userData.material.color.setHex(REACTIVOS.hierro.color);
+  clavoCobre.visible = false;
+  clavo.userData.material.clippingPlanes = [];
   colorClavo.t = 1;
 }
 
@@ -325,7 +365,7 @@ function alEvento(ev) {
   // si el clavo quedo de una mezcla anterior, vuelve a la mesa
   if (ev.tipo === 'agregado' && ev.clave !== 'hierro') devolverClavo();
   // redox: el clavo se cubre de cobre (gris -> anaranjado)
-  if (ev.tipo === 'reaccion' && ev.reaccion.efecto === 'deposito') colorClavo.ir(0xd08a62, 6); // cobre: rosado-anaranjado (como en la foto de referencia)
+  if (ev.tipo === 'reaccion' && ev.reaccion.efecto === 'deposito') cobrizar();
   ui.mostrarEvento(ev);
   rotular();
 }
@@ -532,7 +572,7 @@ function actualizarCola(dt) {
 const vestuario = crearVestuario(escena, clicables);
 const guia = new Guia({ escena, camara, controles, panel: ui.mostrarPaso, persona: vestuario.persona });
 const params = new URLSearchParams(location.search);
-if (params.has('debug')) Object.assign(window, { guia, vestuario }); // para pruebas automaticas
+if (params.has('debug')) Object.assign(window, { guia, vestuario, camara, controles, vaso, clavo }); // para pruebas automaticas
 
 function entrarAlLab() {
   const p = vestuario.persona;
@@ -705,6 +745,8 @@ renderer.setAnimationLoop(() => {
   actualizarRecorrido(dt);
   mezcla.actualizar(dt);
   colorClavo.actualizar(dt);
+  ponerNivelCorte();
+  actualizarCobre(dt);
   termometro.userData.ponerTemperatura(mezcla.temperatura);
   ui.ponerTemperatura(mezcla.temperatura);
   ui.ponerVolumen(mezcla.volumen);
