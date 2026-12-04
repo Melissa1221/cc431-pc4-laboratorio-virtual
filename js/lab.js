@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
-import { REACTIVOS, INSTRUMENTOS } from './quimica.js';
+import { REACTIVOS, INSTRUMENTOS, phDe } from './quimica.js';
 import {
   crearVaso,
   crearMatraz,
@@ -26,6 +26,8 @@ import {
   crearExtintor,
   crearBotiquin,
   crearBidones,
+  crearLunaReloj,
+  crearPhmetro,
 } from './objetos.js';
 import { TransicionColor } from './efectos.js';
 import { Mezcla } from './mezcla.js';
@@ -184,6 +186,69 @@ for (const [obj, x, y, z] of seguridad) {
 }
 
 const matraz = colocar[0][0];
+const probeta = colocar[1][0];
+probeta.userData.casa = probeta.position.clone();
+const balanza = colocar[4][0];
+
+// pantalla de la balanza: una etiqueta HTML pegada al visor
+const visorBalanza = etiqueta('0,00 g', 'etiqueta etiqueta-visor');
+visorBalanza.position.set(0, 0.12, 0.4);
+balanza.add(visorBalanza);
+function ponerBalanza(g) {
+  visorBalanza.element.textContent = g === null ? '' : `${g.toFixed(2).replace('.', ',')} g`;
+}
+
+// luna de reloj sobre el plato de la balanza
+const luna = conSombra(crearLunaReloj());
+luna.position.set(balanza.position.x, MESA_Y + 0.21, balanza.position.z + 0.05);
+luna.userData.casa = luna.position.clone();
+escena.add(luna);
+clicables.push(luna);
+
+// pH-metro: hay que calibrarlo antes de medir
+const phmetro = conSombra(crearPhmetro());
+phmetro.position.set(3.0, MESA_Y, 0.75);
+phmetro.rotation.y = -0.4;
+escena.add(phmetro);
+clicables.push(phmetro);
+const visorPh = etiqueta('pH --', 'etiqueta etiqueta-visor');
+visorPh.position.set(0, 0.24, 0);
+phmetro.add(visorPh);
+let calibrado = false;
+let calibrando = false;
+
+function usarPhmetro() {
+  if (calibrando) return;
+  if (!calibrado) {
+    // calibracion con tres soluciones buffer
+    calibrando = true;
+    ui.mostrarAviso('pH-metro', 'Primero se calibra con soluciones buffer de pH 7, 4 y 10. Siempre antes de usarlo.');
+    const pasos = ['buffer 7,00', 'buffer 4,00', 'buffer 10,00', 'calibrado ✓'];
+    pasos.forEach((p, i) =>
+      setTimeout(() => {
+        visorPh.element.textContent = p;
+        if (i === pasos.length - 1) {
+          calibrado = true;
+          calibrando = false;
+          setTimeout(medirPh, 800);
+        }
+      }, i * 900)
+    );
+    return;
+  }
+  medirPh();
+}
+
+function medirPh() {
+  const ph = phDe(mezcla.contenido);
+  visorPh.element.textContent = ph === null ? 'pH --' : `pH ${ph.toFixed(2).replace('.', ',')}`;
+  ui.mostrarAviso(
+    'pH-metro',
+    ph === null
+      ? 'No hay una solución con pH calculable en el vaso (vacío, o un caso que no se calcula aquí).'
+      : `pH del vaso: ${ph.toFixed(2).replace('.', ',')}. Se calcula con [H⁺] = √(Ka·C), [OH⁻] o Henderson-Hasselbalch según lo que haya.`
+  );
+}
 matraz.userData.ponerNivel(0.6);
 matraz.userData.liquido.material.color.setHex(0x3ddc84);
 const mechero = colocar[3][0];
@@ -193,7 +258,7 @@ const claves = Object.keys(REACTIVOS).filter((c) => !REACTIVOS[c].objeto); // el
 const frascos = {};
 claves.forEach((clave, i) => {
   const r = REACTIVOS[clave];
-  const f = conSombra(crearFrasco(r.color));
+  const f = conSombra(crearFrasco(r.color, { ambar: r.fotosensible }));
   f.position.set(-2.8 + i * 0.8, REPISA_Y, -2.8);
   f.userData.reactivo = clave;
   f.userData.casa = f.position.clone(); // a donde vuelve despues de verter
@@ -304,81 +369,147 @@ etiquetas.domElement.addEventListener('pointerup', (e) => {
   const obj = objetoBajo(e);
   if (!obj) return;
   if (obj.userData.reactivo) verter(obj);
+  else if (obj === phmetro) usarPhmetro();
   else ui.mostrarInstrumento(INSTRUMENTOS[obj.userData.instrumento]);
 });
 
-// ---------- 8. animacion de verter ----------
-// El frasco viaja de la repisa al vaso, se inclina, y vuelve.
-// Se interpola la posicion por tramos con una curva suave.
-const vertidos = []; // animaciones en curso
+// ---------- 8. animacion de verter (con trasvase) ----------
+// Como en un laboratorio real, el reactivo NO va directo del frasco al vaso:
+//   liquidos -> se trasvasan a la probeta, se mide el volumen y de ahi al vaso
+//               (asi nunca se contamina el frasco original)
+//   solidos  -> se pesan en una luna de reloj sobre la balanza tarada
+//   gotas    -> el indicador se echa directo (3 gotas)
+// Cada paso es un "tramo" de una cola: viajar, inclinar, enderezar o una
+// accion. Los tramos se ejecutan uno tras otro, interpolando con una curva suave.
+const cola = [];
 let ocupado = false;
+const suave = (t) => t * t * (3 - 2 * t);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+
+const viaje = (obj, hasta, dur = 1.0, arco = 0.5) => ({ tipo: 'viaje', obj, hasta, dur, arco });
+const inclinar = (obj, ang, dur = 0.6) => ({ tipo: 'girar', obj, ang, dur });
+const accion = (fn) => ({ tipo: 'accion', fn });
+const volver = (obj) => viaje(obj, obj.userData.casa);
 
 function verter(frasco) {
   if (ocupado) return;
   ocupado = true;
-  const sobreVaso = vaso.position.clone().add(new THREE.Vector3(-0.55, 1.45, 0));
+  mechero.userData.llama.visible = true; // por si se habia cerrado la practica
+  ponerBalanza(0);
+  const clave = frasco.userData.reactivo;
+  const r = REACTIVOS[clave];
+  const m = r.medida;
+  const nota = r.fotosensible ? ' Es fotosensible: frasco ámbar, y al terminar se envuelve en papel aluminio.' : '';
+  const aviso = (paso) => ui.mostrarEvento({ tipo: 'vertiendo', reactivo: r, clave, paso: paso + nota });
+  const sobreVaso = vaso.position.clone().add(V(-0.55, 1.45, 0));
+
   if (frasco === clavo) {
     // el clavo no se vierte: se suelta dentro del vaso y se queda ahi
-    const arriba = vaso.position.clone().add(new THREE.Vector3(-0.1, 1.5, 0));
-    const adentro = vaso.position.clone().add(new THREE.Vector3(-0.1, 0.05, 0));
-    vertidos.push({ frasco, t: 0, desde: clavo.position.clone(), hasta: arriba, adentro, soltar: true });
+    aviso('Se introduce el clavo en la solución.');
+    const arriba = vaso.position.clone().add(V(-0.1, 1.5, 0));
+    const adentro = vaso.position.clone().add(V(-0.1, 0.05, 0));
+    cola.push(
+      { ...viaje(clavo, arriba, 1.2, 0.4), girarA: -1.25 },
+      viaje(clavo, adentro, 0.6, 0),
+      accion(() => {
+        clavo.userData.dentro = true;
+        mezcla.agregar('hierro');
+      })
+    );
+  } else if (m.masa) {
+    // SOLIDO: balanza nivelada y tarada -> luna de reloj -> vaso
+    aviso('Balanza nivelada y tarada (0,00 g). Se pesa el sólido en la luna de reloj.');
+    const sobreLuna = luna.position.clone().add(V(-0.5, 1.0, 0));
+    cola.push(
+      accion(() => ponerBalanza(0)),
+      viaje(frasco, sobreLuna),
+      inclinar(frasco, -1.9),
+      accion(() => {
+        luna.userData.monton.visible = true;
+        luna.userData.monton.material.color.setHex(r.color);
+        ponerBalanza(m.masa);
+        aviso(`Pesado: ${m.masa.toFixed(2).replace('.', ',')} g. Ahora la luna de reloj va al vaso.`);
+      }),
+      inclinar(frasco, 0),
+      volver(frasco),
+      viaje(luna, vaso.position.clone().add(V(-0.35, 1.3, 0))),
+      inclinar(luna, -2.2, 0.5),
+      accion(() => {
+        luna.userData.monton.visible = false;
+        mezcla.agregar(clave);
+      }),
+      inclinar(luna, 0, 0.5),
+      volver(luna),
+      accion(() => ponerBalanza(0))
+    );
+  } else if (m.volumen >= 1) {
+    // LIQUIDO: frasco -> probeta (medir) -> vaso
+    aviso('Se trasvasa a la probeta para medir: nunca se mete la pipeta al frasco original.');
+    const sobreProbeta = probeta.position.clone().add(V(-0.5, 1.75, 0));
+    cola.push(
+      viaje(frasco, sobreProbeta),
+      inclinar(frasco, -1.9),
+      accion(() => {
+        probeta.userData.liquido.material.color.setHex(r.color);
+        probeta.userData.ponerNivel(m.volumen / 100); // probeta de 100 mL
+        aviso(`Medido en la probeta: ${m.volumen} mL. Ahora se vierte al vaso.`);
+      }),
+      inclinar(frasco, 0),
+      volver(frasco),
+      viaje(probeta, vaso.position.clone().add(V(-1.25, 1.55, 0))),
+      inclinar(probeta, -1.9),
+      accion(() => {
+        probeta.userData.ponerNivel(0);
+        mezcla.agregar(clave);
+      }),
+      inclinar(probeta, 0),
+      volver(probeta)
+    );
   } else {
-    vertidos.push({ frasco, t: 0, desde: frasco.userData.casa, hasta: sobreVaso });
+    // GOTAS (indicador): directo al vaso
+    aviso('El indicador se agrega gota a gota: 3 gotas.');
+    cola.push(
+      viaje(frasco, sobreVaso),
+      inclinar(frasco, -1.9),
+      accion(() => mezcla.agregar(clave)),
+      inclinar(frasco, 0),
+      volver(frasco)
+    );
   }
-  ui.mostrarEvento({ tipo: 'vertiendo', reactivo: REACTIVOS[frasco.userData.reactivo], clave: frasco.userData.reactivo });
+  // los fotosensibles se envuelven en aluminio despues de usarlos
+  if (r.fotosensible) {
+    cola.push(
+      accion(() => frasco.userData.envolver()) // (no se avisa en el panel: taparia la reaccion)
+    );
+  }
+  cola.push(accion(() => (ocupado = false)));
 }
 
-const suave = (t) => t * t * (3 - 2 * t);
-
-function actualizarVertidos(dt) {
-  for (let i = vertidos.length - 1; i >= 0; i--) {
-    const v = vertidos[i];
-    const tAntes = v.t;
-    v.t += dt / 2.6; // dura 2,6 s
-    const f = v.frasco;
-    if (v.soltar) {
-      if (v.t < 0.5) {
-        // arco hasta encima del vaso, girando hasta quedar casi vertical
-        const k = suave(v.t / 0.5);
-        f.position.lerpVectors(v.desde, v.hasta, k);
-        f.position.y += Math.sin(k * Math.PI) * 0.4;
-        f.rotation.z = -k * 1.25;
-      } else if (v.t < 1) {
-        // cae dentro del vaso (aceleracion: k al cuadrado)
-        const k = (v.t - 0.5) / 0.5;
-        f.position.lerpVectors(v.hasta, v.adentro, k * k);
-        if (tAntes < 0.75 && v.t >= 0.75) mezcla.agregar('hierro');
-      } else {
-        f.position.copy(v.adentro);
-        f.userData.dentro = true;
-        vertidos.splice(i, 1);
-        ocupado = false;
-      }
-      continue;
-    }
-    if (v.t < 0.35) {
-      // ida: arco (sube y baja con un seno)
-      const k = suave(v.t / 0.35);
-      f.position.lerpVectors(v.desde, v.hasta, k);
-      f.position.y += Math.sin(k * Math.PI) * 0.5;
-    } else if (v.t < 0.65) {
-      // inclinar: rotacion en Z hasta -110°
-      const k = suave((v.t - 0.35) / 0.3);
-      f.rotation.z = -k * 1.9;
-      // a la mitad del giro cae el liquido
-      if (tAntes < 0.5 && v.t >= 0.5) mezcla.agregar(f.userData.reactivo);
-    } else if (v.t < 1) {
-      const k = suave((v.t - 0.65) / 0.35);
-      f.rotation.z = -(1 - k) * 1.9;
-      f.position.lerpVectors(v.hasta, v.desde, k);
-      f.position.y += Math.sin(k * Math.PI) * 0.5;
-    } else {
-      f.position.copy(v.desde);
-      f.rotation.z = 0;
-      vertidos.splice(i, 1);
-      ocupado = false;
-    }
+function actualizarCola(dt) {
+  let tramo = cola[0];
+  // las acciones son instantaneas: se ejecutan todas las seguidas
+  while (tramo && tramo.tipo === 'accion') {
+    cola.shift();
+    tramo.fn();
+    tramo = cola[0];
   }
+  if (!tramo) return;
+  if (tramo.t === undefined) {
+    tramo.t = 0;
+    tramo.desde = tramo.obj.position.clone();
+    tramo.rotDesde = tramo.obj.rotation.z;
+  }
+  tramo.t = Math.min(1, tramo.t + dt / tramo.dur);
+  const k = suave(tramo.t);
+  const o = tramo.obj;
+  if (tramo.tipo === 'viaje') {
+    o.position.lerpVectors(tramo.desde, tramo.hasta, k);
+    o.position.y += Math.sin(k * Math.PI) * tramo.arco; // arco hacia arriba
+    if (tramo.girarA !== undefined) o.rotation.z = tramo.rotDesde + (tramo.girarA - tramo.rotDesde) * k;
+  } else if (tramo.tipo === 'girar') {
+    o.rotation.z = tramo.rotDesde + (tramo.ang - tramo.rotDesde) * k;
+  }
+  if (tramo.t >= 1) cola.shift();
 }
 
 // ---------- 9. recorrido guiado: la camara visita cada instrumento ----------
@@ -432,13 +563,23 @@ ui.alElegirExperimento((a, b) => {
   }, 100);
 });
 
+// Al terminar la practica: vaciar a residuos, apagar mechero y equipos.
+addEventListener('practica-terminada', () => {
+  vaciarTodo();
+  mechero.userData.llama.visible = false;
+  ponerBalanza(null);
+  visorPh.element.textContent = '';
+  calibrado = false;
+  ui.mostrarAviso('Fin', 'Práctica terminada: residuos en su bidón, material lavado, reactivos guardados y equipos desconectados.');
+});
+
 // ---------- 11. bucle de animacion ----------
 const reloj = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(reloj.getDelta(), 0.05); // limitar dt si la pestana estuvo oculta
   const t = reloj.elapsedTime;
 
-  actualizarVertidos(dt);
+  actualizarCola(dt);
   actualizarRecorrido(dt);
   mezcla.actualizar(dt);
   colorClavo.actualizar(dt);

@@ -35,7 +35,7 @@ export function mostrarEvento(ev) {
       etiqueta: 'Vertiendo',
       titulo: ev.reactivo.nombre,
       ecuacion: ev.reactivo.formula,
-      texto: ev.reactivo.info,
+      texto: ev.paso || ev.reactivo.info,
       calculo: [describirMedida(ev.clave), `Pictograma: ${ev.reactivo.peligro}`],
     });
   } else if (ev.tipo === 'agregado') {
@@ -65,6 +65,10 @@ export function mostrarEvento(ev) {
     });
     marcarDescubierta(r);
   }
+}
+
+export function mostrarAviso(etiqueta, texto) {
+  pintar({ etiqueta, titulo: { 'pH-metro': 'pH-metro', Fin: 'Laboratorio cerrado' }[etiqueta] || 'Atención', texto });
 }
 
 export function ponerTemperatura(t) {
