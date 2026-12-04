@@ -248,7 +248,7 @@ function alEvento(ev) {
   // si el clavo quedo de una mezcla anterior, vuelve a la mesa
   if (ev.tipo === 'agregado' && ev.clave !== 'hierro') devolverClavo();
   // redox: el clavo se cubre de cobre (gris -> anaranjado)
-  if (ev.tipo === 'reaccion' && ev.reaccion.efecto === 'deposito') colorClavo.ir(0xc0622f, 6);
+  if (ev.tipo === 'reaccion' && ev.reaccion.efecto === 'deposito') colorClavo.ir(0xd08a62, 6); // cobre: rosado-anaranjado (como en la foto de referencia)
   ui.mostrarEvento(ev);
   rotular();
 }
