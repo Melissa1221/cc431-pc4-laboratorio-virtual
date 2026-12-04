@@ -161,3 +161,5 @@ body.en-vestuario .capa-etiquetas > * { visibility: hidden; }
   .ar-hud { left: auto; width: min(340px, 26vw); top: 80px; bottom: auto; }
   #hud-texto { max-height: calc(100vh - 260px); }
 }
+
+button.volver { border: 0; cursor: pointer; font-family: inherit; }

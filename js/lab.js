@@ -596,11 +596,21 @@ function entrarAlLab() {
 if (params.has('entrar')) {
   vestuario.persona.visible = false;
   vestuario.puerta.userData.abrir(1);
+  ui.mostrarAviso('Laboratorio', 'Haz clic en un frasco de la repisa o elige un experimento.');
 } else {
   document.body.classList.add('en-vestuario'); // oculta las etiquetas del lab (se verian a traves de la pared)
   camara.position.set(-11.5, 3.2, 7.5);
   controles.target.set(-11.5, 1.2, -1);
   guia.empezar(pasosVestuario(vestuario), entrarAlLab);
+  // para probar o grabar la demo sin repetir los 10 pasos
+  const saltar = document.getElementById('btn-saltar');
+  saltar.hidden = false;
+  saltar.onclick = () => {
+    if (params.get('para') === 'ar') {
+      sessionStorage.setItem('vestuario', 'listo');
+      location.href = 'ar.html';
+    } else location.search = '?entrar';
+  };
 }
 
 // ---------- 8c. cerrar la practica (tambien guiado) ----------
