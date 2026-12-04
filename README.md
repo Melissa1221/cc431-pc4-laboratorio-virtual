@@ -27,7 +27,8 @@ Para probar el AR sin cámara: `ar.html?prueba=prueba/mock-camara.mp4`.
 |---|---|---|
 | `js/quimica.js` | Datos: reactivos, reacciones e instrumentos | — |
 | `js/objetos.js` | Modelos 3D construidos por código | `LatheGeometry` (perfil que gira 360°), escalas para el nivel del líquido, materiales transparentes |
-| `js/efectos.js` | Burbujas, espuma y cambio de color | Sistema de partículas (`Points` + `BufferGeometry`), `InstancedMesh`, interpolación lineal y suavizado `3t²−2t³` |
+| `js/efectos.js` | Burbujas, espuma, precipitado y cambio de color | Sistema de partículas (`Points` + `BufferGeometry`), `InstancedMesh`, interpolación lineal y suavizado `3t²−2t³` |
+| `js/epp.js` | Pantalla de entrada: EPP y normas | SVG cuyas capas aparecen al marcar cada prenda |
 | `js/mezcla.js` | Un vaso que recibe reactivos y reacciona | Une los datos con las animaciones |
 | `js/lab.js` | Escena 3D | Escena, cámara en perspectiva, renderer, luces y sombras, `OrbitControls`, `Raycaster`, coordenadas NDC, animación por cuadro con `dt` |
 | `js/ar.js` | Realidad aumentada | MindAR (anchors por tarjeta, `maxTrack: 2`), distancia entre tarjetas, `worldToLocal`, raycast al tocar |
@@ -39,7 +40,13 @@ Para probar el AR sin cámara: `ar.html?prueba=prueba/mock-camara.mp4`.
 | Reactivos | Reacción | Efecto |
 |---|---|---|
 | Vinagre + bicarbonato | NaHCO₃ + CH₃COOH → CH₃COONa + H₂O + CO₂↑ | burbujas |
-| Agua oxigenada + yoduro de potasio | 2 H₂O₂ —(KI)→ 2 H₂O + O₂↑ | espuma |
+| Agua oxigenada + yoduro de potasio | 2 H₂O₂ —(KI)→ 2 H₂O + O₂↑ | espuma y calor |
 | Hidróxido de sodio + fenolftaleína | indicador en pH > 8,2 | fucsia |
 | Sulfato de cobre + amoníaco | Cu²⁺ + 4 NH₃ → [Cu(NH₃)₄]²⁺ | azul intenso |
 | Vinagre + hidróxido de sodio | neutralización | calor (termómetro) |
+| Sulfato de cobre + clavo de hierro | Fe + CuSO₄ → FeSO₄ + Cu (redox) | el clavo se cubre de cobre |
+| Sulfato de cobre + hidróxido de sodio | CuSO₄ + 2 NaOH → Cu(OH)₂↓ + Na₂SO₄ | precipitado celeste |
+
+## Revisión de una química
+
+Una estudiante de química probó el laboratorio. Con sus pautas se agregaron: la pantalla de EPP y normas antes de entrar; los equipos de seguridad (extintor, botiquín con lavaojos y bidones de residuos); el rótulo del vaso; los pictogramas de cada reactivo; las reacciones redox y de precipitación con cobre, y el calor de la pasta de dientes de elefante. Cada experimento muestra las cantidades (volumen o masa, y moles) y el cálculo teórico: reactivo limitante, producto formado, volumen de gas, pH o ΔT.
