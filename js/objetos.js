@@ -280,3 +280,84 @@ export function crearGafas() {
   contenedor.userData.instrumento = 'gafas';
   return contenedor;
 }
+
+// Clavo de hierro: cilindro delgado + cabeza + punta (cono).
+// Su material propio cambia a color cobre en la reaccion redox.
+export function crearClavo() {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color: 0x7d848c, metalness: 0.7, roughness: 0.4 });
+  const cuerpo = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.55, 12), mat);
+  cuerpo.position.y = 0.3;
+  const cabeza = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.03, 16), mat);
+  cabeza.position.y = 0.59;
+  const punta = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.08, 12), mat);
+  punta.rotation.x = Math.PI; // el cono apunta hacia abajo
+  punta.position.y = -0.01;
+  g.add(cuerpo, cabeza, punta);
+  // acostado sobre la mesa
+  const contenedor = new THREE.Group();
+  g.rotation.z = Math.PI / 2;
+  g.position.y = 0.06;
+  contenedor.add(g);
+  contenedor.userData.material = mat;
+  contenedor.userData.clavo = g;
+  return contenedor;
+}
+
+export function crearExtintor() {
+  const g = new THREE.Group();
+  const rojo = new THREE.MeshStandardMaterial({ color: 0xd62828, roughness: 0.4 });
+  const cuerpo = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.8, 24), rojo);
+  cuerpo.position.y = 0.4;
+  const cupula = new THREE.Mesh(new THREE.SphereGeometry(0.16, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), rojo);
+  cupula.position.y = 0.8;
+  const valvula = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.08), plasticoNegro);
+  valvula.position.y = 0.98;
+  const manguera = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.02, 8, 24, Math.PI), plasticoNegro);
+  manguera.position.set(0.14, 0.85, 0);
+  manguera.rotation.z = -Math.PI / 2;
+  g.add(cuerpo, cupula, valvula, manguera);
+  g.userData.instrumento = 'extintor';
+  return g;
+}
+
+// Botiquin (caja blanca con cruz roja) y lavaojos (verde) en la pared.
+export function crearBotiquin() {
+  const g = new THREE.Group();
+  const caja = new THREE.Mesh(
+    new THREE.BoxGeometry(0.6, 0.45, 0.18),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 })
+  );
+  const rojo = new THREE.MeshBasicMaterial({ color: 0xd62828 });
+  const v = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.01), rojo);
+  const h = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.01), rojo);
+  v.position.z = h.position.z = 0.095;
+  const verde = new THREE.MeshStandardMaterial({ color: 0x2a9d4b, roughness: 0.5 });
+  const lavaojos = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.06, 0.12, 20), verde);
+  lavaojos.position.set(0.7, -0.05, 0.1);
+  const tubo = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.4, 10), metal);
+  tubo.position.set(0.7, -0.3, 0.1);
+  g.add(caja, v, h, lavaojos, tubo);
+  g.userData.instrumento = 'botiquin';
+  return g;
+}
+
+// Bidones de residuos con tapa de color (uno por tipo de residuo).
+export function crearBidones() {
+  const g = new THREE.Group();
+  const blanco = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.6 });
+  [0x2a9d4b, 0x1f6feb, 0xd62828, 0xffb703].forEach((c, i) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.55, 0.32), blanco);
+    b.position.set(i * 0.38, 0.275, 0);
+    const tapa = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.06, 0.06, 16),
+      new THREE.MeshStandardMaterial({ color: c })
+    );
+    tapa.position.set(i * 0.38, 0.58, 0);
+    const franja = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.1, 0.33), tapa.material);
+    franja.position.set(i * 0.38, 0.3, 0);
+    g.add(b, tapa, franja);
+  });
+  g.userData.instrumento = 'residuos';
+  return g;
+}

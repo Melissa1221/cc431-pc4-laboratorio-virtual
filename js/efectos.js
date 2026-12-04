@@ -150,3 +150,63 @@ export class TransicionColor {
     this.material.color.copy(this.inicio).lerp(this.fin, s);
   }
 }
+
+// ------------------------------------------------------------
+// Precipitado = solidos que aparecen en el liquido y caen al fondo.
+// Otro InstancedMesh: cada grano nace a una altura al azar dentro
+// del liquido y baja (como con gravedad y friccion) hasta el fondo,
+// donde se queda formando una capa.
+// ------------------------------------------------------------
+export class Precipitado {
+  constructor(cantidad = 260, radio = 0.38, color = 0x4f9fe0) {
+    this.cantidad = cantidad;
+    this.radio = radio;
+    const geo = new THREE.IcosahedronGeometry(1, 0); // granos con caras, no esferas lisas
+    const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.8 });
+    this.objeto = new THREE.InstancedMesh(geo, mat, cantidad);
+    this.objeto.visible = false;
+    this.granos = [];
+    this.aux = new THREE.Object3D();
+    this.t = -1;
+  }
+
+  empezar(alturaLiquido) {
+    this.granos = [];
+    for (let i = 0; i < this.cantidad; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const r = Math.sqrt(Math.random()) * this.radio;
+      this.granos.push({
+        x: Math.cos(ang) * r,
+        z: Math.sin(ang) * r,
+        y: Math.random() * alturaLiquido,
+        piso: 0.03 + Math.random() * 0.05, // la capa del fondo no es plana
+        vel: 0.05 + Math.random() * 0.12,
+        nace: Math.random() * 2.5, // aparecen de a pocos
+        tam: 0.012 + Math.random() * 0.018,
+      });
+    }
+    this.t = 0;
+    this.objeto.visible = true;
+  }
+
+  detener() {
+    this.t = -1;
+    this.objeto.visible = false;
+  }
+
+  actualizar(dt) {
+    if (this.t < 0) return;
+    this.t += dt;
+    for (let i = 0; i < this.cantidad; i++) {
+      const g = this.granos[i];
+      const vivo = this.t > g.nace;
+      if (vivo) g.y = Math.max(g.piso, g.y - g.vel * dt);
+      this.aux.position.set(g.x, g.y, g.z);
+      this.aux.scale.setScalar(vivo ? g.tam : 0);
+      this.aux.rotation.set(i, i * 2, 0);
+      this.aux.updateMatrix();
+      this.objeto.setMatrixAt(i, this.aux.matrix);
+    }
+    this.objeto.instanceMatrix.needsUpdate = true;
+  }
+}

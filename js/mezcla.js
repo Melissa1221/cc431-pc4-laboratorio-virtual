@@ -10,7 +10,7 @@
 //   mezcla.actualizar(dt);          // en cada frame
 // ============================================================
 import { REACTIVOS, buscarReaccion, calcular, volumenDe, CAPACIDAD_VASO } from './quimica.js';
-import { Burbujas, Espuma, TransicionColor } from './efectos.js';
+import { Burbujas, Espuma, TransicionColor, Precipitado } from './efectos.js';
 
 export class Mezcla {
   // vaso: el Group que devuelve crearVaso() (tiene userData.liquido)
@@ -31,7 +31,8 @@ export class Mezcla {
     // (en AR el vaso esta pegado a una tarjeta que se mueve).
     this.burbujas = new Burbujas(220, 0.36, 1.25);
     this.espuma = new Espuma(140, 0.38, 1.0);
-    vaso.add(this.burbujas.objeto, this.espuma.objeto);
+    this.precipitado = new Precipitado();
+    vaso.add(this.burbujas.objeto, this.espuma.objeto, this.precipitado.objeto);
   }
 
   agregar(clave) {
@@ -61,7 +62,11 @@ export class Mezcla {
   }
 
   reaccionar(reaccion) {
-    this.color.ir(reaccion.colorFinal, 1.8);
+    // el redox es lento: la solucion pierde el azul en varios segundos
+    this.color.ir(reaccion.colorFinal, reaccion.efecto === 'deposito' ? 7 : 1.8);
+    if (reaccion.efecto === 'precipitado') {
+      this.precipitado.empezar(this.nivelObjetivo * this.vaso.userData.alturaMax);
+    }
     if (reaccion.efecto === 'burbujas') this.burbujas.intensidad = 1.5;
     if (reaccion.efecto === 'espuma') {
       this.espuma.empezar();
@@ -78,6 +83,7 @@ export class Mezcla {
     this.nivelObjetivo = 0;
     this.burbujas.intensidad = 0;
     this.espuma.detener();
+    this.precipitado.detener();
     this.temperatura = 22;
     this.tempObjetivo = 22;
     this.volumen = 0;
@@ -97,5 +103,6 @@ export class Mezcla {
     this.color.actualizar(dt);
     this.burbujas.actualizar(dt);
     this.espuma.actualizar(dt);
+    this.precipitado.actualizar(dt);
   }
 }
