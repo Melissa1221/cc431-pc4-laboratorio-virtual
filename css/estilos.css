@@ -154,3 +154,10 @@ body.en-vestuario .capa-etiquetas > * { visibility: hidden; }
 .qr { display: block; width: 120px; margin: 8px 0; image-rendering: pixelated; }
 .nota-ar { font-size: 13px; }
 .inicio-ar { overflow-y: auto; }
+
+/* pantalla ancha (laptop): el panel del AR va en una columna a la derecha,
+   asi no tapa las tarjetas del centro */
+@media (min-width: 900px) {
+  .ar-hud { left: auto; width: min(340px, 26vw); top: 80px; bottom: auto; }
+  #hud-texto { max-height: calc(100vh - 260px); }
+}
