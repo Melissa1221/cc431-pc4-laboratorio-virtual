@@ -25,10 +25,12 @@ import {
   crearClavo,
   crearExtintor,
   crearBotiquin,
-  crearBidones,
   crearLunaReloj,
   crearPhmetro,
+  crearBidon,
 } from './objetos.js';
+import { Guia } from './guia.js';
+import { crearVestuario, pasosVestuario, PUERTA } from './vestuario.js';
 import { TransicionColor } from './efectos.js';
 import { Mezcla } from './mezcla.js';
 import * as ui from './panel.js';
@@ -176,8 +178,18 @@ for (const [obj, x, z] of colocar) {
 const seguridad = [
   [crearExtintor(), -4.0, 0, 0.6],
   [crearBotiquin(), -4.3, 2.3, -3.1],
-  [crearBidones(), 3.75, 0, 0.4],
 ];
+// bidones de residuos: uno por tipo (cada uno se puede tocar por separado)
+const BIDONES = {
+  organicos: crearBidon(0x2a9d4b, 'ORGÁNICOS'),
+  inorganicos: crearBidon(0x1f6feb, 'INORGÁNICOS'),
+  acidos: crearBidon(0xd62828, 'ÁCIDOS'),
+  cianuros: crearBidon(0xe0a800, 'CIANUROS'),
+};
+Object.values(BIDONES).forEach((b, i) => {
+  b.userData.instrumento = 'residuos';
+  seguridad.push([b, 3.75 + i * 0.4, 0, 0.4]);
+});
 for (const [obj, x, y, z] of seguridad) {
   conSombra(obj);
   obj.position.set(x, y, z);
@@ -368,6 +380,7 @@ etiquetas.domElement.addEventListener('pointerup', (e) => {
   if (mov > 6) return; // fue arrastre, no clic
   const obj = objetoBajo(e);
   if (!obj) return;
+  if (guia.clic(obj)) return; // durante el vestuario o el cierre, manda la guia
   if (obj.userData.reactivo) verter(obj);
   else if (obj === phmetro) usarPhmetro();
   else ui.mostrarInstrumento(INSTRUMENTOS[obj.userData.instrumento]);
@@ -392,7 +405,7 @@ const accion = (fn) => ({ tipo: 'accion', fn });
 const volver = (obj) => viaje(obj, obj.userData.casa);
 
 function verter(frasco) {
-  if (ocupado) return;
+  if (ocupado || guia.activa) return;
   ocupado = true;
   mechero.userData.llama.visible = true; // por si se habia cerrado la practica
   ponerBalanza(0);
@@ -512,8 +525,126 @@ function actualizarCola(dt) {
   if (tramo.t >= 1) cola.shift();
 }
 
+// ---------- 8b. vestuario: la practica empieza antes de entrar ----------
+// Una sala a la izquierda, detras de una pared con puerta. La Guia mueve a la
+// persona de estacion en estacion; al terminar, la puerta se abre y la camara
+// entra al laboratorio.
+const vestuario = crearVestuario(escena, clicables);
+const guia = new Guia({ escena, camara, controles, panel: ui.mostrarPaso, persona: vestuario.persona });
+const params = new URLSearchParams(location.search);
+if (params.has('debug')) Object.assign(window, { guia, vestuario }); // para pruebas automaticas
+
+function entrarAlLab() {
+  const p = vestuario.persona;
+  // se abre la puerta, la persona la cruza y la camara entra al laboratorio
+  guia.tweens.push({ dur: 1.2, t: 0, paso: (k) => vestuario.puerta.userData.abrir(k) });
+  guia.caminar(PUERTA.clone().add(new THREE.Vector3(1.5, 0, 0)), PUERTA.clone().add(new THREE.Vector3(5, 0, 0)));
+  guia.persona = null;
+  guia.moverCamara(POS_INICIAL.clone(), MIRA_INICIAL.clone(), 2.2);
+  setTimeout(() => document.body.classList.remove('en-vestuario'), 1200);
+  setTimeout(() => {
+    p.visible = false;
+    if (params.get('para') === 'ar') {
+      sessionStorage.setItem('vestuario', 'listo');
+      location.href = 'ar.html';
+      return;
+    }
+    ui.mostrarAviso('Laboratorio', 'Ya estás listo. Haz clic en un frasco de la repisa o elige un experimento.');
+  }, 2300);
+}
+
+if (params.has('entrar')) {
+  vestuario.persona.visible = false;
+  vestuario.puerta.userData.abrir(1);
+} else {
+  document.body.classList.add('en-vestuario'); // oculta las etiquetas del lab (se verian a traves de la pared)
+  camara.position.set(-11.5, 3.2, 7.5);
+  controles.target.set(-11.5, 1.2, -1);
+  guia.empezar(pasosVestuario(vestuario), entrarAlLab);
+}
+
+// ---------- 8c. cerrar la practica (tambien guiado) ----------
+// A que bidon va lo que hay en el vaso.
+function bidonDe(contenido) {
+  if (contenido.includes('vinagre')) {
+    return ['organicos', 'Tiene ácido acético / acetato: es un residuo orgánico.'];
+  }
+  return ['inorganicos', 'Son sales en agua (cobre, sodio, potasio): residuo inorgánico. El cobre es un metal pesado: nunca al desagüe.'];
+}
+
+function pasosCierre() {
+  const pasos = [];
+  if (mezcla.contenido.length) {
+    const [tipo, porque] = bidonDe(mezcla.contenido);
+    const mensajes = {
+      organicos: 'Este bidón es para residuos orgánicos.',
+      inorganicos: 'Este bidón es para residuos inorgánicos.',
+      acidos: 'Este es para ácidos concentrados; tu mezcla no lo es.',
+      cianuros: '¡Nunca! Es solo para cianuros. Si se mezclan con ácidos liberan HCN, un gas muy tóxico.',
+    };
+    pasos.push({
+      objetivo: BIDONES[tipo],
+      titulo: 'Desecha el residuo',
+      instruccion: 'Nada va al lavadero. ¿A qué bidón va lo que hay en el vaso?',
+      porque: `${porque} Cada bidón está rotulado; ácidos y cianuros nunca juntos.`,
+      alHacer: vaciarTodo,
+      incorrectos: Object.entries(BIDONES)
+        .filter(([k]) => k !== tipo)
+        .map(([k, b]) => ({ obj: b, mensaje: mensajes[k] + ' Busca el correcto.' })),
+    });
+  }
+  pasos.push(
+    {
+      objetivo: mechero,
+      titulo: 'Apaga el mechero',
+      instruccion: 'Apaga el mechero y cierra la llave del gas.',
+      porque: 'Nunca se deja una llama encendida sin nadie al lado.',
+      alHacer: () => (mechero.userData.llama.visible = false),
+    },
+    {
+      objetivo: phmetro,
+      titulo: 'pH-metro',
+      instruccion: 'Enjuaga el electrodo y desconecta el pH-metro.',
+      porque: 'El electrodo se enjuaga con agua desionizada y se guarda en su solución; así no se seca ni se contamina.',
+      alHacer: () => {
+        visorPh.element.textContent = '';
+        calibrado = false;
+      },
+    },
+    {
+      objetivo: balanza,
+      titulo: 'Balanza',
+      instruccion: 'Limpia y desconecta la balanza.',
+      porque: 'Restos de sólido en el plato alteran la próxima pesada y pueden corroerla.',
+      alHacer: () => ponerBalanza(null),
+    }
+  );
+  // fotosensibles usados que aun no se envolvieron
+  for (const clave of ['peroxido', 'yoduro']) {
+    const f = frascos[clave];
+    pasos.push({
+      objetivo: f,
+      titulo: 'Guarda los reactivos',
+      instruccion: `Guarda el ${REACTIVOS[clave].nombre.toLowerCase()}: es fotosensible.`,
+      porque: 'Va en frasco ámbar y envuelto en papel aluminio, para que la luz no lo degrade. Todo frasco queda rotulado.',
+      alHacer: () => f.userData.envolver(),
+    });
+  }
+  return pasos;
+}
+
+ui.alTerminar(() => {
+  if (guia.activa || ocupado) return;
+  guia.empezar(pasosCierre(), () => {
+    guia.moverCamara(POS_INICIAL.clone(), MIRA_INICIAL.clone(), 1.2);
+    ui.mostrarAviso('Fin', 'Práctica terminada: residuos en su bidón, equipos apagados y reactivos guardados. Al salir, te quitas la bata y los guantes.');
+  });
+});
+
 // ---------- 9. recorrido guiado: la camara visita cada instrumento ----------
-const paradas = clicables.filter((o) => o.userData.instrumento);
+const paradas = clicables.filter(
+  (o, i, todos) => o.userData.instrumento && todos.findIndex((x) => x.userData.instrumento === o.userData.instrumento) === i
+); // un solo alto por tipo de instrumento
 let recorrido = null;
 
 function irA(obj) {
@@ -551,7 +682,7 @@ function actualizarRecorrido(dt) {
 // ---------- 10. botones del panel ----------
 ui.alVaciar(vaciarTodo);
 ui.alElegirExperimento((a, b) => {
-  if (ocupado) return;
+  if (ocupado || guia.activa) return;
   vaciarTodo();
   verter(frascos[a]);
   // el segundo frasco sale cuando termina el primero
@@ -563,16 +694,6 @@ ui.alElegirExperimento((a, b) => {
   }, 100);
 });
 
-// Al terminar la practica: vaciar a residuos, apagar mechero y equipos.
-addEventListener('practica-terminada', () => {
-  vaciarTodo();
-  mechero.userData.llama.visible = false;
-  ponerBalanza(null);
-  visorPh.element.textContent = '';
-  calibrado = false;
-  ui.mostrarAviso('Fin', 'Práctica terminada: residuos en su bidón, material lavado, reactivos guardados y equipos desconectados.');
-});
-
 // ---------- 11. bucle de animacion ----------
 const reloj = new THREE.Clock();
 renderer.setAnimationLoop(() => {
@@ -580,6 +701,7 @@ renderer.setAnimationLoop(() => {
   const t = reloj.elapsedTime;
 
   actualizarCola(dt);
+  guia.actualizar(dt);
   actualizarRecorrido(dt);
   mezcla.actualizar(dt);
   colorClavo.actualizar(dt);

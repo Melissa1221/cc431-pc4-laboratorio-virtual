@@ -16,6 +16,7 @@ function pintar({ etiqueta = '', titulo = '', ecuacion = '', texto = '', clase =
   $('info-ecuacion').textContent = ecuacion;
   $('info-ecuacion').hidden = !ecuacion;
   $('info-texto').textContent = texto;
+  $('info-boton').hidden = true;
   const lista = $('info-calculo');
   lista.replaceChildren(...calculo.map((l) => Object.assign(document.createElement('li'), { textContent: l })));
   lista.hidden = calculo.length === 0;
@@ -67,8 +68,22 @@ export function mostrarEvento(ev) {
   }
 }
 
+// Paso de una practica guiada (vestuario o cierre), con boton opcional.
+export function mostrarPaso({ etiqueta, titulo, texto, clase = '', boton, alBoton }) {
+  pintar({ etiqueta, titulo, texto, clase });
+  const b = $('info-boton');
+  b.hidden = !boton;
+  if (boton) {
+    b.textContent = boton;
+    b.onclick = () => {
+      b.hidden = true;
+      alBoton();
+    };
+  }
+}
+
 export function mostrarAviso(etiqueta, texto) {
-  pintar({ etiqueta, titulo: { 'pH-metro': 'pH-metro', Fin: 'Laboratorio cerrado' }[etiqueta] || 'Atención', texto });
+  pintar({ etiqueta, titulo: { 'pH-metro': 'pH-metro', Fin: 'Laboratorio cerrado', Laboratorio: '¡Bienvenida al laboratorio!' }[etiqueta] || 'Atención', texto });
 }
 
 export function ponerTemperatura(t) {
@@ -113,6 +128,10 @@ export function alVaciar(fn) {
       texto: 'El contenido va a su bidón de residuos rotulado, nunca al lavadero. Luego, haz clic en otro frasco.',
     });
   };
+}
+
+export function alTerminar(fn) {
+  $('btn-terminar').onclick = fn;
 }
 
 export function alRecorrido(fn) {

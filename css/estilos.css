@@ -142,3 +142,9 @@ button { font: inherit; cursor: pointer; }
 .etiqueta-visor { background: #102a10; color: #6cff8e; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; padding: 2px 6px; border-radius: 4px; }
 .etiqueta-visor:empty { display: none; }
 #hud-texto { white-space: pre-line; max-height: 34vh; overflow-y: auto; }
+.info.bien { border-color: #2a9d4b; }
+.info.bien .info-etiqueta { color: #2a9d4b; }
+#info-boton { margin-top: 8px; width: 100%; }
+/* durante el vestuario o el cierre solo se ve el paso actual */
+body.guiando .panel > :not(#info) { display: none; }
+body.en-vestuario .capa-etiquetas > * { visibility: hidden; }

@@ -26,13 +26,14 @@
 
     <aside class="panel">
       <section id="info" class="info">
-        <p id="info-etiqueta" class="info-etiqueta">Bienvenida</p>
-        <h2 id="info-titulo">Haz clic en un frasco</h2>
+        <p id="info-etiqueta" class="info-etiqueta">Vestuario</p>
+        <h2 id="info-titulo">Antes de entrar</h2>
         <p id="info-ecuacion" class="ecuacion" hidden></p>
         <p id="info-texto">
           Los frascos de la repisa se vierten al vaso. Los instrumentos de la mesa te dicen para qué sirven.
         </p>
         <ul id="info-calculo" class="calculo" hidden></ul>
+        <button id="info-boton" class="boton primario" hidden></button>
       </section>
 
       <div class="fila">
@@ -58,59 +59,6 @@
     <p class="ayuda">Arrastra para girar · rueda para acercar · clic para interactuar</p>
 
 
-    <!-- Antes de entrar: EPP y normas (pautas de una quimica, ver js/epp.js) -->
-    <div id="epp" class="epp">
-      <div class="epp-caja">
-        <svg class="epp-persona" viewBox="0 0 120 200" aria-hidden="true">
-          <circle cx="60" cy="32" r="20" fill="#f1c7a3" />
-          <rect x="38" y="56" width="44" height="74" rx="10" fill="#4a6fa5" />
-          <rect x="44" y="128" width="13" height="52" fill="#2f3e57" />
-          <rect x="63" y="128" width="13" height="52" fill="#2f3e57" />
-          <rect x="22" y="60" width="14" height="56" rx="7" fill="#4a6fa5" />
-          <rect x="84" y="60" width="14" height="56" rx="7" fill="#4a6fa5" />
-          <g data-epp="ropa"><rect x="44" y="128" width="13" height="52" fill="#3b4a63" /><rect x="63" y="128" width="13" height="52" fill="#3b4a63" /><rect x="40" y="176" width="19" height="10" rx="4" fill="#222" /><rect x="61" y="176" width="19" height="10" rx="4" fill="#222" /></g>
-          <g data-epp="bata"><path d="M34 56 h52 l6 92 h-64 z" fill="#ffffff" stroke="#10222e" stroke-width="2" /><rect x="20" y="58" width="17" height="58" rx="8" fill="#fff" stroke="#10222e" stroke-width="2" /><rect x="83" y="58" width="17" height="58" rx="8" fill="#fff" stroke="#10222e" stroke-width="2" /><line x1="60" y1="58" x2="60" y2="148" stroke="#10222e" stroke-width="2" /></g>
-          <g data-epp="guantes"><circle cx="28" cy="122" r="9" fill="#5b8def" /><circle cx="92" cy="122" r="9" fill="#5b8def" /></g>
-          <g data-epp="gafas"><rect x="40" y="25" width="40" height="13" rx="6" fill="#9be7ff" stroke="#10222e" stroke-width="2.5" opacity="0.9" /></g>
-        </svg>
-        <div class="epp-lista">
-          <p class="info-etiqueta">Antes de entrar</p>
-          <h1>Prepárate para el laboratorio</h1>
-          <p class="epp-grupo">Equipo de protección personal (EPP)</p>
-          <button class="epp-item" data-epp="bata">Bata de laboratorio</button>
-          <button class="epp-item" data-epp="guantes">Guantes de nitrilo <small>(los de látex no se recomiendan)</small></button>
-          <button class="epp-item" data-epp="gafas">Gafas de seguridad</button>
-          <button class="epp-item" data-epp="ropa">Ropa que cubra todo el cuerpo y zapatos cerrados</button>
-          <p class="epp-grupo">Al entrar</p>
-          <button class="epp-item">Ubicar lavaojos, extintor y botiquín</button>
-          <button class="epp-item">Leer los pictogramas de los reactivos</button>
-          <button class="epp-item">Ácidos concentrados y amoníaco: siempre en la campana de extracción</button>
-          <button class="epp-item">Revisar que el material de vidrio no tenga fisuras</button>
-          <button class="epp-item">Tener cuaderno, toalla y marcador para rotular</button>
-          <p class="epp-grupo">El material</p>
-          <button class="epp-item">Lavar el material y enjuagarlo con agua desionizada</button>
-          <button class="epp-item">Secar en estufa solo lo no volumétrico (vasos, matraz, lunas de reloj, baguetas); probetas y pipetas, con la toalla</button>
-          <button id="btn-entrar" class="boton primario" disabled>Marca todo para entrar</button>
-        </div>
-      </div>
-    </div>
-    <!-- Al terminar la practica -->
-    <div id="fin" class="epp" hidden>
-      <div class="epp-caja">
-        <div class="epp-lista">
-          <p class="info-etiqueta">Al terminar</p>
-          <h1>Cerrar la práctica</h1>
-          <button class="fin-item epp-item">Residuos a su bidón rotulado (orgánicos, inorgánicos, ácidos, cianuros), nunca al lavadero</button>
-          <button class="fin-item epp-item">Nunca juntar ácidos con cianuros: liberan gases tóxicos</button>
-          <button class="fin-item epp-item">Lavar el material y enjuagarlo con agua desionizada</button>
-          <button class="fin-item epp-item">Rotular y guardar los reactivos; los fotosensibles, envueltos en aluminio</button>
-          <button class="fin-item epp-item">Apagar el mechero y desconectar los equipos (balanza, pH-metro)</button>
-          <button id="btn-fin" class="boton primario" disabled>Marca todo para terminar</button>
-        </div>
-      </div>
-    </div>
-
-    <script type="module" src="js/epp.js"></script>
     <script type="module" src="js/lab.js"></script>
   </body>
 </html>
