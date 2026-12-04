@@ -5,7 +5,7 @@
 <meta charset="utf-8"><p id="estado">Compilando…</p>
 <script type="module">
 import { Compiler } from "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js";
-const CLAVES = ['vinagre','bicarbonato','peroxido','yoduro','soda','fenolftaleina'];
+const CLAVES = ['vinagre','bicarbonato','peroxido','yoduro','soda','fenolftaleina','sulfato','amoniaco','hierro'];
 const cargar = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = src; });
 window.resultado = (async () => {
   const imagenes = await Promise.all(CLAVES.map((c) => cargar(`../targets/tarjeta-${c}.png`)));

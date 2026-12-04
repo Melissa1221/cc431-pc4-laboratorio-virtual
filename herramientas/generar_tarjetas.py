@@ -29,6 +29,10 @@ TARJETAS = [
     ("yoduro", "Yoduro de potasio", "KI", "#f2a33a", "#7b2cbf"),
     ("soda", "Hidróxido de sodio", "NaOH", "#dfe9f5", "#d62828"),
     ("fenolftaleina", "Fenolftaleína", "C20H14O4", "#f7c6e0", "#e0218a"),
+    # agregadas tras la revision de una quimica (redox y precipitado con cobre)
+    ("sulfato", "Sulfato de cobre", "CuSO4", "#2a6fe0", "#0b4f9c"),
+    ("amoniaco", "Amoníaco", "NH3", "#eef6ee", "#2a9d4b"),
+    ("hierro", "Clavo de hierro", "Fe", "#7d848c", "#5c4033"),
 ]
 
 W, H = 800, 1000
@@ -79,12 +83,24 @@ def matraz(d, cx, base, liquido, acento):
     d.rectangle([cx - cuello - 16, base - alto - 26, cx + cuello + 16, base - alto], fill=acento, outline=TINTA, width=8)
 
 
+def clavo(d, cx, base):
+    """Un clavo grande en diagonal (la tarjeta del hierro no lleva matraz)."""
+    x0, y0, x1, y1 = cx - 230, base - 40, cx + 200, base - 300
+    d.line([(x0, y0), (x1, y1)], fill=TINTA, width=46)
+    d.line([(x0, y0), (x1, y1)], fill="#9aa3ad", width=30)
+    d.polygon([(x0 - 10, y0 + 28), (x0 - 70, y0 + 60), (x0 + 22, y0 - 10)], fill=TINTA)
+    d.ellipse([x1 - 55, y1 - 55, x1 + 55, y1 + 55], fill="#9aa3ad", outline=TINTA, width=10)
+
+
 def tarjeta(i, clave, nombre, formula, liquido, acento):
     img = Image.new("RGB", (W, H), "#ffffff")
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, W - 1, H - 1], outline=TINTA, width=24)
     patron_moleculas(d, 1000 + i * 77, acento, (60, 60, W - 60, 560))
-    matraz(d, W // 2 + (i % 2) * 40 - 20, 640, liquido, acento)
+    if clave == "hierro":
+        clavo(d, W // 2, 640)
+    else:
+        matraz(d, W // 2 + (i % 2) * 40 - 20, 640, liquido, acento)
     # franja inferior con el nombre
     d.rectangle([24, 690, W - 24, H - 24], fill=acento)
     tam = 64  # achicar el nombre hasta que no choque con el numero
@@ -105,8 +121,9 @@ def tarjeta(i, clave, nombre, formula, liquido, acento):
 
 def main():
     imgs = [tarjeta(i, *t) for i, t in enumerate(TARJETAS)]
-    # hoja para imprimir (o mostrar en otra pantalla): 3 x 2
-    hoja = Image.new("RGB", (3 * W + 160, 2 * H + 120), "#ffffff")
+    # hoja para imprimir (o mostrar en otra pantalla): 3 columnas
+    filas = (len(imgs) + 2) // 3
+    hoja = Image.new("RGB", (3 * W + 160, filas * (H + 40) + 40), "#ffffff")
     for i, im in enumerate(imgs):
         hoja.paste(im, (40 + (i % 3) * (W + 40), 40 + (i // 3) * (H + 40)))
     hoja.save(SALIDA / "tarjetas-imprimir.png")
