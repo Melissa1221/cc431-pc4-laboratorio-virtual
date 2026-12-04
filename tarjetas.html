@@ -6,7 +6,18 @@
     <title>Tarjetas de reactivos</title>
     <link rel="stylesheet" href="css/estilos.css" />
     <style>
-      .rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 24px; }
+      .elegir { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0; }
+      .chip { border: 2px solid #cfd8dc; background: #fff; border-radius: 12px; padding: 10px 6px; font-size: 14px; font-weight: 600; cursor: pointer; }
+      .chip b { display: block; font-size: 20px; }
+      .chip.elegido { border-color: var(--acento); background: #e8f6f3; }
+      .pares { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+      .pares button { border: 1px solid #cfd8dc; background: #fff; border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+      /* la "mesa": solo las dos tarjetas elegidas, grandes, para mostrarlas a la camara */
+      .mesa { position: fixed; inset: 0; background: #fff; display: flex; flex-direction: column; z-index: 10; }
+      .mesa-tarjetas { flex: 1; display: flex; align-items: center; justify-content: center; gap: 4vw; padding: 3vw; }
+      .mesa-tarjetas img { width: 44vw; max-height: 80vh; object-fit: contain; }
+      .mesa-barra { display: flex; gap: 8px; justify-content: center; padding: 10px; background: #f2f5f7; font-size: 13px; color: var(--suave); align-items: center; }
+      .rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 16px; }
       .rejilla img { width: 100%; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.12); }
       @media print { .no-imprimir { display: none; } .rejilla { grid-template-columns: repeat(3, 1fr); } .portada main { padding: 0; } }
     </style>
@@ -16,21 +27,87 @@
       <div class="no-imprimir">
         <p class="sello"><a href="./">← Inicio</a></p>
         <h1>Tarjetas de reactivos</h1>
-        <p class="bajada">Imprímelas o ábrelas en otro celular o laptop. Cada una es un reactivo para el modo AR.
-          Prueba juntando 1 + 2, 3 + 4, 5 + 6, 7 + 9 o 7 + 5.</p>
-        <button class="boton primario" onclick="print()">Imprimir</button>
+        <p class="bajada">
+          <strong>No necesitas impresora.</strong> Abre esta página en tu celular, elige dos reactivos y muéstralos a la
+          cámara de la laptop (con el Modo AR abierto).
+        </p>
+        <p class="epp-grupo">Elige dos reactivos</p>
+        <div id="elegir" class="elegir"></div>
+        <p class="epp-grupo">O prueba una reacción</p>
+        <div id="pares" class="pares"></div>
       </div>
-      <div class="rejilla">
-        <img src="targets/tarjeta-vinagre.png" alt="Tarjeta 1: vinagre" />
-        <img src="targets/tarjeta-bicarbonato.png" alt="Tarjeta 2: bicarbonato" />
-        <img src="targets/tarjeta-peroxido.png" alt="Tarjeta 3: agua oxigenada" />
-        <img src="targets/tarjeta-yoduro.png" alt="Tarjeta 4: yoduro de potasio" />
-        <img src="targets/tarjeta-soda.png" alt="Tarjeta 5: hidróxido de sodio" />
-        <img src="targets/tarjeta-fenolftaleina.png" alt="Tarjeta 6: fenolftaleína" />
-        <img src="targets/tarjeta-sulfato.png" alt="Tarjeta 7: sulfato de cobre" />
-        <img src="targets/tarjeta-amoniaco.png" alt="Tarjeta 8: amoníaco" />
-        <img src="targets/tarjeta-hierro.png" alt="Tarjeta 9: clavo de hierro" />
-      </div>
+
+      <details class="no-imprimir" style="margin-top: 24px">
+        <summary>Ver o imprimir todas las tarjetas</summary>
+        <button class="boton" onclick="print()" style="margin-top: 10px">Imprimir</button>
+      </details>
+      <div id="rejilla" class="rejilla"></div>
     </main>
+
+    <div id="mesa" class="mesa" hidden>
+      <div id="mesa-tarjetas" class="mesa-tarjetas"></div>
+      <div class="mesa-barra">
+        <span>Muestra esta pantalla a la cámara · gira el celular para verlas más grandes</span>
+        <button id="btn-cambiar" class="boton primario">Cambiar reactivos</button>
+      </div>
+    </div>
+
+    <script>
+      // el orden y los numeros son los de targets/tarjetas.mind
+      const TARJETAS = [
+        ['vinagre', 'Vinagre'], ['bicarbonato', 'Bicarbonato'], ['peroxido', 'Agua oxigenada'],
+        ['yoduro', 'Yoduro de potasio'], ['soda', 'Hidróxido de sodio'], ['fenolftaleina', 'Fenolftaleína'],
+        ['sulfato', 'Sulfato de cobre'], ['amoniaco', 'Amoníaco'], ['hierro', 'Clavo de hierro'],
+      ];
+      const PARES = [
+        ['Volcán de CO₂', 1, 2], ['Pasta de elefante', 3, 4], ['Indicador de pH', 5, 6], ['Neutralización', 1, 5],
+        ['Clavo de cobre', 7, 9], ['Precipitado', 7, 5], ['Complejo de cobre', 7, 8],
+      ];
+      const $ = (id) => document.getElementById(id);
+      const img = (n) => `targets/tarjeta-${TARJETAS[n - 1][0]}.png`;
+      let elegidos = [];
+
+      TARJETAS.forEach(([clave, nombre], i) => {
+        const b = document.createElement('button');
+        b.className = 'chip';
+        b.innerHTML = `<b>${i + 1}</b>${nombre}`;
+        b.onclick = () => elegir(i + 1);
+        $('elegir').appendChild(b);
+        const im = document.createElement('img');
+        im.src = img(i + 1);
+        im.alt = `Tarjeta ${i + 1}: ${nombre}`;
+        $('rejilla').appendChild(im);
+      });
+      PARES.forEach(([titulo, a, b]) => {
+        const btn = document.createElement('button');
+        btn.textContent = `${titulo} (${a} + ${b})`;
+        btn.onclick = () => mostrar([a, b]);
+        $('pares').appendChild(btn);
+      });
+
+      function elegir(n) {
+        elegidos = elegidos.includes(n) ? elegidos.filter((x) => x !== n) : [...elegidos, n];
+        document.querySelectorAll('.chip').forEach((c, i) => c.classList.toggle('elegido', elegidos.includes(i + 1)));
+        if (elegidos.length === 2) mostrar(elegidos);
+      }
+
+      let bloqueo = null;
+      async function mostrar(par) {
+        $('mesa-tarjetas').innerHTML = par.map((n) => `<img src="${img(n)}" alt="Tarjeta ${n}">`).join('');
+        $('mesa').hidden = false;
+        history.replaceState(null, '', `?par=${par.join(',')}`);
+        // que la pantalla no se apague mientras se muestra a la camara
+        try { bloqueo = await navigator.wakeLock?.request('screen'); } catch {}
+      }
+      $('btn-cambiar').onclick = () => {
+        $('mesa').hidden = true;
+        elegidos = [];
+        document.querySelectorAll('.chip').forEach((c) => c.classList.remove('elegido'));
+        history.replaceState(null, '', location.pathname);
+        bloqueo?.release();
+      };
+      const par = new URLSearchParams(location.search).get('par');
+      if (par) mostrar(par.split(',').map(Number));
+    </script>
   </body>
 </html>
