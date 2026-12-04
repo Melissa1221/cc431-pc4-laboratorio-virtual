@@ -28,7 +28,8 @@ Para probar el AR sin cámara: `ar.html?prueba=prueba/mock-camara.mp4`.
 | `js/quimica.js` | Datos: reactivos, reacciones e instrumentos | — |
 | `js/objetos.js` | Modelos 3D construidos por código | `LatheGeometry` (perfil que gira 360°), escalas para el nivel del líquido, materiales transparentes |
 | `js/efectos.js` | Burbujas, espuma, precipitado y cambio de color | Sistema de partículas (`Points` + `BufferGeometry`), `InstancedMesh`, interpolación lineal y suavizado `3t²−2t³` |
-| `js/epp.js` | Pantalla de entrada: EPP y normas | SVG cuyas capas aparecen al marcar cada prenda |
+| `js/guia.js` | Práctica guiada paso a paso en 3D | Interpolación de cámara y personaje, `atan2` para girar hacia el objetivo, raycast con distractores, `Box3` para ubicar la flecha |
+| `js/vestuario.js` | Sala de antes de entrar: EPP, seguridad y material | Personaje hecho de cápsulas cuyas prendas aparecen al ponérselas, texturas dibujadas en `<canvas>` |
 | `js/mezcla.js` | Un vaso que recibe reactivos y reacciona | Une los datos con las animaciones |
 | `js/lab.js` | Escena 3D | Escena, cámara en perspectiva, renderer, luces y sombras, `OrbitControls`, `Raycaster`, coordenadas NDC, animación por cuadro con `dt` |
 | `js/ar.js` | Realidad aumentada | MindAR (anchors por tarjeta, `maxTrack: 2`), distancia entre tarjetas, `worldToLocal`, raycast al tocar |
@@ -59,3 +60,5 @@ Después se sumó todo lo demás que indicó:
 - **Material:** lavado con enjuague de agua desionizada; en la estufa solo lo no volumétrico.
 - **Terminar práctica:** residuos a su bidón, lavar, guardar y desconectar los equipos.
 - **Modo AR igual al laboratorio:** 9 tarjetas (se sumaron sulfato de cobre, amoníaco y clavo de hierro), pantalla de EPP, concentraciones, pictogramas y el mismo cálculo teórico. Las tarjetas 1 a 6 no cambiaron.
+
+**Vestuario en 3D (en vez de una lista de checks):** antes de entrar, una persona camina por una sala y se pone la bata, elige guantes de nitrilo (si elige látex se le explica por qué no), se pone las gafas y elige zapatos cerrados; ubica el botiquín, el lavaojos y el extintor; lee los pictogramas; separa el vaso con fisura, lava el material con agua desionizada y lo seca en la estufa. Cada paso explica el porqué. Recién entonces se abre la puerta del laboratorio. El cierre también es guiado: el residuo a su bidón (si eliges el de cianuros te advierte del HCN), apagar el mechero, desconectar pH-metro y balanza y guardar los fotosensibles. El modo AR pide pasar primero por el vestuario.
