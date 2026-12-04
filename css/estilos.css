@@ -119,3 +119,22 @@ button { font: inherit; cursor: pointer; }
 .inicio-ar h1 { font-size: 30px; margin: 0 0 10px; }
 .inicio-ar p { color: var(--suave); line-height: 1.5; }
 [hidden] { display: none !important; }
+
+.etiqueta-rotulo { background: #fffbe6; color: #10222e; border: 1px solid #10222e; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; white-space: nowrap; }
+
+/* ---------- pantalla de entrada: EPP ---------- */
+.epp { position: fixed; inset: 0; z-index: 20; background: rgba(233, 238, 242, 0.96); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
+.epp-caja { display: flex; gap: 28px; align-items: center; background: #fff; border-radius: 20px; padding: 24px 28px; box-shadow: 0 10px 40px rgba(16, 34, 46, 0.15); max-width: 760px; }
+.epp-persona { width: 180px; flex-shrink: 0; }
+.epp-persona [data-epp] { transition: opacity 0.4s ease; }
+.epp-lista { display: flex; flex-direction: column; gap: 6px; }
+.epp-lista h1 { margin: 0 0 4px; font-size: 24px; }
+.epp-grupo { margin: 8px 0 0; font-size: 12px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: 0.06em; }
+.epp-item { text-align: left; border: 1px solid #cfd8dc; background: #fff; border-radius: 10px; padding: 8px 12px 8px 36px; font-size: 14px; position: relative; cursor: pointer; }
+.epp-item::before { content: ''; position: absolute; left: 11px; top: 50%; width: 14px; height: 14px; margin-top: -8px; border: 2px solid #b0bec5; border-radius: 4px; }
+.epp-item.hecho { border-color: var(--acento); background: #e8f6f3; }
+.epp-item.hecho::before { background: var(--acento); border-color: var(--acento); }
+.epp-item small { color: var(--suave); }
+#btn-entrar { margin-top: 10px; }
+#btn-entrar:disabled { opacity: 0.5; cursor: not-allowed; }
+@media (max-width: 640px) { .epp-caja { flex-direction: column; gap: 8px; padding: 18px; } .epp-persona { width: 110px; } }
