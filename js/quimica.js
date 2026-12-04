@@ -179,7 +179,7 @@ export const REACCIONES = [
     titulo: 'Clavo de cobre (redox)',
     ecuacion: 'Fe(s) + CuSO₄(ac) → FeSO₄(ac) + Cu(s)',
     efecto: 'deposito',
-    colorFinal: 0x4f93d8, // en pocos minutos sigue azul, apenas se aclara (el verde del Fe²⁺ tarda horas)
+    colorFinal: 0x2f7fe0, // en pocos minutos sigue azul, apenas se aclara (el verde del Fe²⁺ tarda horas)
     explicacion:
       'Redox: el hierro se oxida (Fe → Fe²⁺ + 2e⁻) y el ion cobre se reduce (Cu²⁺ + 2e⁻ → Cu). La parte sumergida del clavo se cubre de cobre rosado-anaranjado; con horas, la solución pasa de azul a verde. Al revés no reacciona: el cobre es menos activo que el hierro (serie de actividad de los metales).',
   },

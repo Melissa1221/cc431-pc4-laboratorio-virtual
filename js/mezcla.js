@@ -64,6 +64,8 @@ export class Mezcla {
   reaccionar(reaccion) {
     // el redox es lento: la solucion pierde el azul en varios segundos
     this.color.ir(reaccion.colorFinal, reaccion.efecto === 'deposito' ? 7 : 1.8);
+    // la solucion de CuSO4 es transparente: se ve el clavo cubrirse de cobre
+    if (reaccion.efecto === 'deposito') this.vaso.userData.liquido.material.opacity = 0.42;
     if (reaccion.efecto === 'precipitado') {
       this.precipitado.empezar(this.nivelObjetivo * this.vaso.userData.alturaMax);
     }
@@ -84,6 +86,7 @@ export class Mezcla {
     this.burbujas.intensidad = 0;
     this.espuma.detener();
     this.precipitado.detener();
+    this.vaso.userData.liquido.material.opacity = 0.6;
     this.temperatura = 22;
     this.tempObjetivo = 22;
     this.volumen = 0;

@@ -50,7 +50,7 @@ function recipiente(puntosPerfil, radioLiquido, alturaMax, radioFondo = radioLiq
   const matLiquido = new THREE.MeshStandardMaterial({
     color: 0x88ccff,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.6, // se ve lo que esta sumergido (el clavo, el precipitado)
     roughness: 0.2,
   });
   const liquido = new THREE.Mesh(geoLiquido, matLiquido);
